@@ -1,6 +1,7 @@
 // 日期格及其内部元素
 .day-cell {
-  padding: 6px 0;
+  padding: 5px 0;
+  min-height: 84px;
   border-radius: 4px;
   cursor: pointer;
   display: flex;
@@ -50,18 +51,20 @@
 
 .day-top {
   display: flex;
-  justify-content: space-between;
+  // 固定高度：与 TodoLanes 的横条起点（padding 5 + 40 = 45）对齐，避免字号/缩放变化后错位
+  height: 40px;
+  justify-content: flex-start;
   align-items: baseline;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 1px;
 }
 
 .day-num {
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 650;
-  min-width: 22px;
-  height: 22px;
+  min-width: 20px;
+  height: 20px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -74,7 +77,8 @@
 }
 
 .day-lunar {
-  font-size: 12px;
+  font-size: 11px;
+  line-height: 15px;
   color: var(--calendar-color-text-tertiary);
   white-space: nowrap;
   overflow: hidden;
@@ -121,22 +125,69 @@
   flex: none;
 }
 
+// 单日带时间的待办：格内一行，不画横条
+.day-todo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  overflow: hidden;
+}
+
+.day-todo {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 3px;
+  font-size: 12px;
+  line-height: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover .day-todo-name {
+    color: var(--calendar-color-primary);
+  }
+}
+
+.day-todo-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.day-todo-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  color: var(--calendar-color-border-strong);
+}
+
 .schedule-list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   overflow: hidden;
+}
+
+.schedule-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
 }
 
 .schedule-item {
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 2px 0;
-  gap: 2px;
-  width: 100%;
+  // 左对齐 + 省略号：居中布局在窄格里会让图标和首字一起被裁掉
+  justify-content: flex-start;
+  padding: 1px 4px;
+  gap: 3px;
+  flex: 1 1 auto;
+  min-width: 0;
+  box-sizing: border-box;
   font-size: 12px;
-  line-height: 14px;
+  line-height: 13px;
   cursor: pointer;
   white-space: nowrap;
 
@@ -151,12 +202,25 @@
 }
 
 .schedule-name {
+  flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   color: var(--calendar-color-border-strong)
 }
 
 .schedule-more {
+  flex: none;
+  padding-right: 4px;
+  font-size: 11px;
+  line-height: 13px;
+  color: var(--calendar-color-text-tertiary);
+  cursor: default;
+}
+
+.todo-overflow {
   font-size: 11px;
   color: var(--calendar-color-text-tertiary);
+  padding-left: 2px;
+  cursor: default;
 }

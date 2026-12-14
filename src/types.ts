@@ -18,8 +18,8 @@ export interface TodoRange {
 /** 单日日程 */
 export interface DailySchedule {
   id: string;
-  /** icon（emoji） */
-  icon: string;
+  /** 图标标识（可选；缺省时只显示名称，按 key 从 icons 列表中匹配渲染） */
+  icon?: string;
   /** 日期 YYYY-MM-DD */
   date: string;
   /** 名称 */

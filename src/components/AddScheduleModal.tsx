@@ -9,12 +9,19 @@ import './pickers.less';
 interface IconSelectorProps {
   icons: IconItem[];
   value?: string;
-  onChange?: (v: string) => void;
+  onChange?: (v?: string) => void;
 }
 
 function IconSelector({ icons, value, onChange }: IconSelectorProps) {
   return (
     <div className="emoji-grid">
+      <span
+        className={!value ? 'emoji-item active' : 'emoji-item'}
+        onClick={() => onChange?.(undefined)}
+        title="无图标"
+      >
+        —
+      </span>
       {icons.map(({ key, icon, tip }) => (
         <span
           key={key}
@@ -52,7 +59,6 @@ export function AddScheduleModal({
 }: AddScheduleModalProps) {
   const [form] = Form.useForm();
   const isEdit = !!editing;
-  const iconKeys = icons.map((item) => item.key);
 
   useEffect(() => {
     if (!open) return;
@@ -62,28 +68,33 @@ export function AddScheduleModal({
           icon: editing.icon,
           date: dayjs(editing.date),
           name: editing.name,
+          // 单边时间也要还原（只填开始或只填结束），否则编辑保存会把已有时间丢掉
           timeRange:
-            editing.startTime && editing.endTime
-              ? [dayjs(editing.startTime, 'HH:mm'), dayjs(editing.endTime, 'HH:mm')]
+            editing.startTime || editing.endTime
+              ? [
+                  editing.startTime ? dayjs(editing.startTime, 'HH:mm') : null,
+                  editing.endTime ? dayjs(editing.endTime, 'HH:mm') : null,
+                ]
               : null,
         });
       } else {
         form.setFieldsValue({
-          icon: iconKeys[0],
+          icon: undefined,
           date: initialDate ? dayjs(initialDate) : dayjs(),
           timeRange: null,
         });
         form.resetFields(['name']);
       }
     }, 100)
-  }, [open, editing, initialDate, form, icons]);
+  }, [open, editing, initialDate, form]);
 
   const handleOk = async () => {
-    const values = await form.validateFields();
+    const values = await form.validateFields().catch(() => null);
+    if (!values) return;
     const timeRange = values.timeRange as [Dayjs, Dayjs] | null;
     onSave({
       id: editing?.id ?? crypto.randomUUID(),
-      icon: values.icon as string,
+      icon: (values.icon as string | undefined) || undefined,
       date: (values.date as Dayjs).format('YYYY-MM-DD'),
       name: (values.name as string).trim(),
       startTime: timeRange?.[0] ? timeRange[0].format('HH:mm') : undefined,
@@ -121,9 +132,6 @@ export function AddScheduleModal({
       }
     >
       <Form form={form} layout="vertical" preserve={false}>
-        <Form.Item label="图标" name="icon" initialValue={iconKeys[0]} rules={[{ required: true }]}>
-          <IconSelector icons={icons} />
-        </Form.Item>
         <Form.Item label="日期" name="date" rules={[{ required: true, message: '请选择日期' }]}>
           <DatePicker style={{ width: '100%' }} format="YYYY-MM-DD" />
         </Form.Item>
@@ -138,6 +146,9 @@ export function AddScheduleModal({
         </Form.Item>
         <Form.Item label="名称" name="name" rules={[{ required: true, message: '请输入名称' }, { max: 30 }]}>
           <Input placeholder="如：牙医复诊" maxLength={30} />
+        </Form.Item>
+        <Form.Item label="图标（可选）" name="icon">
+          <IconSelector icons={icons} />
         </Form.Item>
       </Form>
     </Modal>

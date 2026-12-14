@@ -157,7 +157,10 @@ export function Calendar({
   }, [grid]);
 
   // ✅ 修复：按周独立分配泳道，确保每周 lane 从 0 开始
-  const { todoSegs, todoLanesByDate } = useMemo(() => layoutTodos(todos, grid), [todos, grid]);
+  const { todoSegs, todoLanesByDate, todoOverflowByDate, compactTodosByDate } = useMemo(
+    () => layoutTodos(todos, grid),
+    [todos, grid],
+  );
 
   const todayStr = fmt(dayjs());
 
@@ -238,6 +241,9 @@ export function Calendar({
                       isWeekend={isWeekend}
                       holiday={holidayDisplay[dateStr]}
                       todoLanes={todoLanesByDate[dateStr] ?? 0}
+                      todoOverflow={todoOverflowByDate[dateStr] ?? 0}
+                      compactTodos={compactTodosByDate[dateStr] ?? []}
+                      onEditTodo={handleEditTodo}
                       schedules={schedulesByDate[dateStr] ?? []}
                       onEditSchedule={handleEditSchedule}
                       icons={icons}

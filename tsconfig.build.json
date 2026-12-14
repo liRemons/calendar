@@ -9,5 +9,5 @@
     "rootDir": "src"
   },
   "include": ["src"],
-  "exclude": ["src/main.tsx", "src/App.tsx", "src/vite-env.d.ts"]
+  "exclude": ["src/main.tsx", "src/App.tsx", "src/mock.ts", "src/vite-env.d.ts"]
 }

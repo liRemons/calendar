@@ -99,18 +99,23 @@ export function DayPanel({
         !!schedules.length && <div className="day-panel-section">
           <div className="day-panel-subtitle">日程（{schedules.length}）</div>
           {(
-            schedules.map((s) => (
-              <div
-                key={s.id}
-                className="day-panel-schedule"
-                onClick={() => onEditSchedule(s)}
-                title="点击编辑"
-              >
-                <span className="day-panel-schedule-icon">{icons?.find(i => i.key === s.icon)?.icon}</span>
-                <span className="day-panel-schedule-name">{icons?.find(i => i.key === s.icon)?.tip}: {s.name}</span>
-                {formatTimeRange(s) && <span className="day-panel-schedule-time">{formatTimeRange(s)}</span>}
-              </div>
-            ))
+            schedules.map((s) => {
+              const iconItem = icons?.find((i) => i.key === s.icon);
+              return (
+                <div
+                  key={s.id}
+                  className="day-panel-schedule"
+                  onClick={() => onEditSchedule(s)}
+                  title="点击编辑"
+                >
+                  {iconItem?.icon ? <span className="day-panel-schedule-icon">{iconItem.icon}</span> : null}
+                  <span className="day-panel-schedule-name">
+                    {iconItem?.tip ? `${iconItem.tip}: ${s.name}` : s.name}
+                  </span>
+                  {formatTimeRange(s) && <span className="day-panel-schedule-time">{formatTimeRange(s)}</span>}
+                </div>
+              );
+            })
           )}
         </div>
       }

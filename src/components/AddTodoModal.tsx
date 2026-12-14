@@ -115,7 +115,8 @@ export function AddTodoModal({ open, editing, initialStart, initialEnd, onClose,
   };
 
   const handleOk = async () => {
-    const values = await form.validateFields();
+    const values = await form.validateFields().catch(() => null);
+    if (!values) return;
     const startTime = values.startTime as Dayjs | null;
     const endTime = values.endTime as Dayjs | null;
     onSave({
