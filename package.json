@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "React 日历组件：农历/节日展示、节假日与补班、待办范围（line 形式）、单日日程",
   "type": "module",
+  "license": "MIT",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
