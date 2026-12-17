@@ -22,12 +22,14 @@ export interface DayItem {
   inMonth: boolean;
 }
 
-/** 生成 6x7（42 格）月视图网格，周一为一行开始 */
+/** 生成月视图网格（按当月实际周数生成 4~6 行），周一为一行开始 */
 export function getMonthGrid(year: number, month: number): DayItem[] {
   const first = dayjs(`${year}-${month + 1}-01`);
   // day(): 周日=0 … 周六=6；向后对齐到本周一
-  const start = first.subtract((first.day() + 6) % 7, 'day');
-  return Array.from({ length: 42 }, (_, i) => {
+  const offset = (first.day() + 6) % 7;
+  const start = first.subtract(offset, 'day');
+  const weekRows = Math.ceil((offset + first.daysInMonth()) / 7);
+  return Array.from({ length: weekRows * 7 }, (_, i) => {
     const date = start.add(i, 'day');
     return { date, inMonth: date.month() === month };
   });

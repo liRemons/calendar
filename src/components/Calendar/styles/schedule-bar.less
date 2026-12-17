@@ -1,5 +1,5 @@
-// 待办横条覆盖层
-.todo-lanes {
+// 日程横条覆盖层
+.schedule-lanes {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -9,10 +9,10 @@
   pointer-events: none;
 }
 
-.todo-bar {
+.schedule-bar {
   position: absolute;
   height: 16px;
-  // 极短时间段（如存量单日待办）比例宽度下的最小可点宽度
+  // 极短时间段比例宽度下的最小可点宽度
   min-width: 12px;
   opacity: 0.85;
 
@@ -36,7 +36,7 @@
   }
 }
 
-.todo-bar-label {
+.schedule-bar-label {
   max-width: 100%;
   padding: 0 8px;
   font-size: 11px;

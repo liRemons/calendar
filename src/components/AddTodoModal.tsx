@@ -1,37 +1,43 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Button, Col, DatePicker, Form, Input, Modal, Row, Space, TimePicker } from 'antd';
-import type { RuleObject } from 'antd/es/form';
+import { StopOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import type { Dayjs } from 'dayjs';
-import type { TodoRange } from '../types';
+import type { CustomField, DailyTodo } from '../types';
+import type { IconItem } from './Calendar/types';
+import {
+  CustomFieldsFormItem,
+  collectCustomFields,
+  validateCustomFields,
+  type CustomFieldError,
+} from './CustomFieldsItem';
 import './pickers.less';
 
-export const PRESET_COLORS = [
-  '#f5222d',
-  '#fa8c16',
-  '#fadb14',
-  '#52c41a',
-  '#13c2c2',
-  '#1677ff',
-  '#722ed1',
-  '#eb2f96',
-];
-
-interface ColorSwatchProps {
+interface IconSelectorProps {
+  icons: IconItem[];
   value?: string;
-  onChange?: (v: string) => void;
+  onChange?: (v?: string) => void;
 }
 
-function ColorSwatchSelector({ value = PRESET_COLORS[5], onChange }: ColorSwatchProps) {
+function IconSelector({ icons, value, onChange }: IconSelectorProps) {
   return (
-    <div className="color-swatches">
-      {PRESET_COLORS.map((c) => (
+    <div className="emoji-grid">
+      <span
+        className={!value ? 'emoji-item active' : 'emoji-item'}
+        onClick={() => onChange?.(undefined)}
+        title="无图标"
+      >
+        <StopOutlined />
+      </span>
+      {icons.map(({ key, icon, tip }) => (
         <span
-          key={c}
-          className={`swatch ${value === c ? 'active' : ''}`}
-          style={{ background: c }}
-          onClick={() => onChange?.(c)}
-        />
+          key={key}
+          className={value === key ? 'emoji-item active' : 'emoji-item'}
+          onClick={() => onChange?.(key)}
+          title={tip}
+        >
+          {icon}
+        </span>
       ))}
     </div>
   );
@@ -39,94 +45,78 @@ function ColorSwatchSelector({ value = PRESET_COLORS[5], onChange }: ColorSwatch
 
 export interface AddTodoModalProps {
   open: boolean;
-  editing: TodoRange | null;
-  /** 新增时默认开始日期 */
-  initialStart?: string;
-  /** 新增时默认结束日期 */
-  initialEnd?: string;
+  editing: DailyTodo | null;
+  /** 新增时默认日期 */
+  initialDate?: string;
+  /** 外部传入的图标列表 */
+  icons: IconItem[];
   onClose: () => void;
-  onSave: (t: TodoRange) => void;
+  onSave: (t: DailyTodo) => void;
   onDelete: (id: string) => void;
 }
 
-export function AddTodoModal({ open, editing, initialStart, initialEnd, onClose, onSave, onDelete }: AddTodoModalProps) {
+export function AddTodoModal({
+  open,
+  editing,
+  initialDate,
+  icons,
+  onClose,
+  onSave,
+  onDelete,
+}: AddTodoModalProps) {
   const [form] = Form.useForm();
+  const [customFields, setCustomFields] = useState<CustomField[]>([]);
+  const [customFieldError, setCustomFieldError] = useState<CustomFieldError>(null);
   const isEdit = !!editing;
 
   useEffect(() => {
     if (!open) return;
+    setCustomFields(editing?.customFields ?? []);
+    setCustomFieldError(null);
     setTimeout(() => {
       if (editing) {
         form.setFieldsValue({
+          icon: editing.icon,
+          date: dayjs(editing.date),
           name: editing.name,
-          start: dayjs(editing.start),
-          end: dayjs(editing.end),
-          startTime: editing.startTime ? dayjs(editing.startTime, 'HH:mm') : null,
-          endTime: editing.endTime ? dayjs(editing.endTime, 'HH:mm') : null,
-          color: editing.color,
+          // 单边时间也要还原（只填开始或只填结束），否则编辑保存会把已有时间丢掉
+          timeRange:
+            editing.startTime || editing.endTime
+              ? [
+                  editing.startTime ? dayjs(editing.startTime, 'HH:mm') : null,
+                  editing.endTime ? dayjs(editing.endTime, 'HH:mm') : null,
+                ]
+              : null,
         });
       } else {
         form.setFieldsValue({
-          color: PRESET_COLORS[5],
-          start: initialStart ? dayjs(initialStart) : dayjs(),
-          end: initialEnd ? dayjs(initialEnd) : dayjs().add(1, 'day'),
-          startTime: null,
-          endTime: null,
+          icon: undefined,
+          date: initialDate ? dayjs(initialDate) : dayjs(),
+          timeRange: null,
         });
         form.resetFields(['name']);
       }
-    }, 100)
-  }, [open, editing, initialStart, initialEnd, form]);
-
-  const endRule: RuleObject = {
-    validator: (_, value: Dayjs) => {
-      const start = form.getFieldValue('start') as Dayjs | undefined;
-      if (!value || !start || !value.isBefore(start, 'day')) return Promise.resolve();
-      return Promise.reject(new Error('结束日期不能早于开始日期'));
-    },
-  };
-
-  // 跨天校验：开始与结束日期不能为同一天（结束日期需晚于开始日期）；单日事件引导用户创建日程
-  // 同时挂在 start/end 字段上，并通过 dependencies 在任一字段变更时互相触发校验
-  const multiDayRule: RuleObject = {
-    validator: () => {
-      const start = form.getFieldValue('start') as Dayjs | undefined;
-      const end = form.getFieldValue('end') as Dayjs | undefined;
-      if (!start || !end) return Promise.resolve();
-      if (end.isSame(start, 'day')) {
-        return Promise.reject(new Error('待办必须跨天（结束日期需晚于开始日期）；单日事件请创建日程'));
-      }
-      return Promise.resolve();
-    },
-  };
-
-  // 结束时间校验：与开始日期同天时，结束时间（缺省 24:00）不能早于开始时间（缺省 00:00）；时间最小粒度为 30 分钟（分钟只能为 00 或 30）
-  // 注：multiDayRule 已禁止同天，该同天分支对新/编辑数据不会触发，保留作防御
-  const endTimeRule: RuleObject = {
-    validator: (_, value: Dayjs | null) => {
-      const startDate = form.getFieldValue('start') as Dayjs | undefined;
-      const endDate = form.getFieldValue('end') as Dayjs | undefined;
-      if (!startDate || !endDate || !endDate.isSame(startDate, 'day')) return Promise.resolve();
-      const startT = (form.getFieldValue('startTime') as Dayjs | undefined)?.format('HH:mm') ?? '00:00';
-      const endT = (value as Dayjs | null)?.format('HH:mm') ?? '24:00';
-      if (endT < startT) return Promise.reject(new Error('结束时间不能早于开始时间'));
-      return Promise.resolve();
-    },
-  };
+    }, 100);
+  }, [open, editing, initialDate, form]);
 
   const handleOk = async () => {
     const values = await form.validateFields().catch(() => null);
     if (!values) return;
-    const startTime = values.startTime as Dayjs | null;
-    const endTime = values.endTime as Dayjs | null;
+    const fieldError = validateCustomFields(customFields);
+    if (fieldError) {
+      setCustomFieldError(fieldError);
+      return;
+    }
+    const validFields = collectCustomFields(customFields);
+    const timeRange = values.timeRange as [Dayjs, Dayjs] | null;
     onSave({
       id: editing?.id ?? crypto.randomUUID(),
+      icon: icons.length > 0 ? ((values.icon as string | undefined) || undefined) : editing?.icon,
+      date: (values.date as Dayjs).format('YYYY-MM-DD'),
       name: (values.name as string).trim(),
-      start: (values.start as Dayjs).format('YYYY-MM-DD'),
-      end: (values.end as Dayjs).format('YYYY-MM-DD'),
-      startTime: startTime ? startTime.format('HH:mm') : undefined,
-      endTime: endTime ? endTime.format('HH:mm') : undefined,
-      color: values.color as string,
+      startTime: timeRange?.[0] ? timeRange[0].format('HH:mm') : undefined,
+      endTime: timeRange?.[1] ? timeRange[1].format('HH:mm') : undefined,
+      customFields: validFields.length ? validFields : undefined,
     });
     onClose();
   };
@@ -140,6 +130,7 @@ export function AddTodoModal({ open, editing, initialStart, initialEnd, onClose,
     <Modal
       title={isEdit ? '编辑待办' : '添加待办'}
       open={open}
+      onOk={handleOk}
       onCancel={onClose}
       okText="保存"
       cancelText="取消"
@@ -147,70 +138,52 @@ export function AddTodoModal({ open, editing, initialStart, initialEnd, onClose,
       footer={
         <Space>
           {isEdit && (
-            <Button danger onClick={handleDelete}>
+            <Button danger autoInsertSpace={false} onClick={handleDelete}>
               删除
             </Button>
           )}
-          <Button onClick={onClose}>取消</Button>
-          <Button type="primary" onClick={handleOk}>
+          <Button autoInsertSpace={false} onClick={onClose}>取消</Button>
+          <Button type="primary" autoInsertSpace={false} onClick={handleOk}>
             保存
           </Button>
         </Space>
       }
     >
       <Form form={form} layout="vertical" preserve={false}>
-        <Form.Item label="事件名称" name="name" rules={[{ required: true, message: '请输入事件名称' }, { max: 30 }]}>
-          <Input placeholder="如：年度项目冲刺" maxLength={30} />
-        </Form.Item>
         <Row gutter={8}>
-          <Col span={12}>
-            <Form.Item
-              label="开始日期"
-              name="start"
-              dependencies={['end']}
-              rules={[{ required: true, message: '请选择开始日期' }, multiDayRule]}
-            >
+          <Col span={10}>
+            <Form.Item label="日期" name="date" rules={[{ required: true, message: '请选择日期' }]}>
               <DatePicker style={{ width: '100%' }} format="YYYY-MM-DD" />
             </Form.Item>
           </Col>
-          <Col span={12}>
-            <Form.Item label="开始时间" name="startTime">
-              <TimePicker
+          <Col span={14}>
+            <Form.Item label="时间（可选）" name="timeRange">
+              <TimePicker.RangePicker
                 style={{ width: '100%' }}
                 format="HH:mm"
                 minuteStep={30}
-                placeholder="首日开始时间，可选"
+                placeholder={['开始时间', '结束时间']}
                 allowClear
               />
             </Form.Item>
           </Col>
         </Row>
-        <Row gutter={8}>
-          <Col span={12}>
-            <Form.Item
-              label="结束日期"
-              name="end"
-              dependencies={['start']}
-              rules={[{ required: true, message: '请选择结束日期' }, endRule, multiDayRule]}
-            >
-              <DatePicker style={{ width: '100%' }} format="YYYY-MM-DD" />
-            </Form.Item>
-          </Col>
-          <Col span={12}>
-            <Form.Item label="结束时间" name="endTime" rules={[endTimeRule]}>
-              <TimePicker
-                style={{ width: '100%' }}
-                format="HH:mm"
-                minuteStep={30}
-                placeholder="末日结束时间，可选"
-                allowClear
-              />
-            </Form.Item>
-          </Col>
-        </Row>
-        <Form.Item label="颜色标记" name="color" initialValue={PRESET_COLORS[5]}>
-          <ColorSwatchSelector />
+        <Form.Item label="待办名称" name="name" rules={[{ required: true, message: '请输入待办名称' }, { max: 30 }]}>
+          <Input placeholder="如：需求评审" maxLength={30} />
         </Form.Item>
+        {icons.length > 0 && (
+          <Form.Item label="图标（可选）" name="icon">
+            <IconSelector icons={icons} />
+          </Form.Item>
+        )}
+        <CustomFieldsFormItem
+          value={customFields}
+          error={customFieldError}
+          onChange={(next) => {
+            setCustomFields(next);
+            setCustomFieldError(null);
+          }}
+        />
       </Form>
     </Modal>
   );

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button } from 'antd';
 import { Calendar } from './components/Calendar';
-import type { DailySchedule, TodoRange } from './types';
+import type { DailyTodo, ScheduleRange } from './types';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { createMockCalendarData } from './mock';
 
@@ -20,11 +20,11 @@ const DEFAULT_ICONS = [
   { key: 'ln-icon-dianchi', icon: '\uD83D\uDD0B', tip: '充电' },
 ];
 
-/** demo 存储键：seed 标记用于避免用户清空数据后示例自动复活 */
+/** demo 存储键：v2 数据模型（待办=单日，日程=跨天范围）不兼容 v1 旧数据；seed 标记避免清空后示例复活 */
 const STORAGE_KEYS = {
-  todos: 'calendar_todos',
-  schedules: 'calendar_schedules',
-  seeded: 'calendar_mock_seeded',
+  todos: 'calendar_todos_v2',
+  schedules: 'calendar_schedules_v2',
+  seeded: 'calendar_mock_seeded_v2',
 } as const;
 
 function isEmptyList(raw: string | null): boolean {
@@ -58,12 +58,12 @@ function seedMockData() {
 seedMockData();
 
 export default function App({ isPreview }: IProps) {
-  const [todos, setTodos] = useLocalStorage<TodoRange[]>('calendar_todos', []);
-  const [schedules, setSchedules] = useLocalStorage<DailySchedule[]>('calendar_schedules', []);
+  const [todos, setTodos] = useLocalStorage<DailyTodo[]>(STORAGE_KEYS.todos, []);
+  const [schedules, setSchedules] = useLocalStorage<ScheduleRange[]>(STORAGE_KEYS.schedules, []);
   /** Calendar 只在挂载时读取初始数据，重置示例时换 key 让它用新数据重新初始化 */
   const [resetKey, setResetKey] = useState(0);
 
-  const handleChange = (nextTodos: TodoRange[], nextSchedules: DailySchedule[]) => {
+  const handleChange = (nextTodos: DailyTodo[], nextSchedules: ScheduleRange[]) => {
     setTodos(nextTodos);
     setSchedules(nextSchedules);
   };

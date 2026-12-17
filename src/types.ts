@@ -1,7 +1,17 @@
-/** 待办范围（line 形式范围） */
-export interface TodoRange {
+/** 自定义字段（label / value 键值对），日程与待办通用 */
+export interface CustomField {
+  /** 字段名 */
+  label: string;
+  /** 字段值 */
+  value: string;
+  /** 是否展示在外侧（日历横条/日期格内直接展示；缺省仅详情面板与 hover 提示展示） */
+  showOutside?: boolean;
+}
+
+/** 日程范围（line 形式跨天范围） */
+export interface ScheduleRange {
   id: string;
-  /** 事件名称 */
+  /** 日程名称 */
   name: string;
   /** 开始日期 YYYY-MM-DD */
   start: string;
@@ -13,10 +23,12 @@ export interface TodoRange {
   endTime?: string;
   /** 颜色标记（十六进制，如 #1677ff） */
   color: string;
+  /** 自定义字段（可选，label/value 键值对列表） */
+  customFields?: CustomField[];
 }
 
-/** 单日日程 */
-export interface DailySchedule {
+/** 单日待办 */
+export interface DailyTodo {
   id: string;
   /** 图标标识（可选；缺省时只显示名称，按 key 从 icons 列表中匹配渲染） */
   icon?: string;
@@ -28,6 +40,8 @@ export interface DailySchedule {
   startTime?: string;
   /** 结束时间 HH:mm（可选，分钟粒度 30；缺省视为 24:00，整天） */
   endTime?: string;
+  /** 自定义字段（可选，label/value 键值对列表） */
+  customFields?: CustomField[];
 }
 
 /** 节假日信息（来自 timor.tech） */

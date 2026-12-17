@@ -1,6 +1,6 @@
 # remons-calendar
 
-React 日历组件：农历/节日展示、节假日与补班、待办范围（line 形式）、单日日程。
+React 日历组件：农历/节日展示、节假日与补班、跨天日程（line 形式范围）、单日待办。
 
 ## 功能
 
@@ -8,17 +8,20 @@ React 日历组件：农历/节日展示、节假日与补班、待办范围（l
 2. 头部为星期
 3. 支持展示农历和节日
 4. 支持显示休息和补班
-5. 支持添加待办范围（line形式范围）
-6. 支持添加单日日程（图标可选）
-7. 空间不足时自动折叠：单日日程超过 2 条只展示 1 条 + 同行「+N」；待办每周最多 3 层泳道，超出显示「+N 待办」
+5. 支持添加跨天日程（line 形式范围，含颜色标记、自定义字段）
+6. 支持添加单日待办（图标可选，含自定义字段）
+7. 空间不足时自动折叠：单日待办超过 2 条只展示 1 条 + 同行「+N」；日程每周最多 3 层泳道，超出显示「+N 日程」
+8. 日程与待办均支持自定义字段（label / value 键值对），可在弹窗中动态新增/删除
 
 技术栈：
 
 1. 采用 React + ts，必要时采用 antd 表单组件（peer 依赖：`antd`、`dayjs`）
 2. `lunar-javascript` 作为农历和节日的展示
 3. 节假日采用 `https://timor.tech/api/holiday/year/{year}` 接口，按年永久缓存（组件切换展示年份时自动加载）
-4. 待办范围支持的字段：事件名称、开始日期、结束日期、颜色标记、开始/结束时间（可选）
-5. 单日日程支持的字段：icon（可选）、日期、名称、开始/结束时间（可选）
+4. 日程支持的字段：日程名称、开始日期、结束日期、颜色标记、开始/结束时间（可选）、自定义字段（可选，label/value）
+5. 单日待办支持的字段：icon（可选）、日期、名称、开始/结束时间（可选）、自定义字段（可选，label/value）
+
+> 数据模型说明：`todos` 为单日待办（`DailyTodo[]`），`schedules` 为跨天日程范围（`ScheduleRange[]`）；不兼容 v1 旧数据。
 
 ## 作为 npm 组件使用
 
@@ -68,48 +71,58 @@ export function Demo() {
 
 | 属性 | 类型 | 默认值 | 说明 |
 |------|------|--------|------|
-| todos | TodoRange[] | - | 初始待办列表，仅首次渲染时生效，后续由组件内部维护 |
-| schedules | DailySchedule[] | - | 初始日程列表，同上 |
-| onChange | (todos: TodoRange[], schedules: DailySchedule[]) => void | - | 内部待办/日程每次变更后调用，参数为最新值 |
+| todos | DailyTodo[] | - | 初始待办列表（单日），仅首次渲染时生效，后续由组件内部维护 |
+| schedules | ScheduleRange[] | - | 初始日程列表（跨天范围），同上 |
+| onChange | (todos: DailyTodo[], schedules: ScheduleRange[]) => void | - | 内部待办/日程每次变更后调用，参数为最新值 |
 | isPreview | boolean | false | 预览模式：禁用新增/编辑/删除操作 |
-| icons | IconItem[] | - | 日程可用图标列表，见下表 |
-| onSaveTodo | (t: TodoRange) => void | - | 兼容回调：保存（新增/编辑）待办成功后触发 |
+| icons | IconItem[] | - | 待办可用图标列表，见下表 |
+| onSaveTodo | (t: DailyTodo) => void | - | 兼容回调：保存（新增/编辑）待办成功后触发 |
 | onDeleteTodo | (id: string) => void | - | 兼容回调：删除待办后触发 |
-| onSaveSchedule | (s: DailySchedule) => void | - | 兼容回调：保存（新增/编辑）日程成功后触发 |
+| onSaveSchedule | (s: ScheduleRange) => void | - | 兼容回调：保存（新增/编辑）日程成功后触发 |
 | onDeleteSchedule | (id: string) => void | - | 兼容回调：删除日程后触发 |
 
 ### IconItem
 
 | 字段 | 类型 | 说明 |
 |------|------|------|
-| key | string | 图标标识（唯一 key，存储到日程的 icon 字段） |
+| key | string | 图标标识（唯一 key，存储到待办的 icon 字段） |
 | icon | React.ReactNode | 图标节点（emoji 字符串 / React 元素） |
 | tip | string | 图标名称/提示（hover tooltip、图标选择器展示） |
 
-### TodoRange（待办范围）
+### ScheduleRange（日程范围，跨天）
 
 | 字段 | 类型 | 说明 |
 |------|------|------|
 | id | string | 唯一标识 |
-| name | string | 事件名称 |
+| name | string | 日程名称 |
 | start | string | 开始日期 YYYY-MM-DD |
-| end | string | 结束日期 YYYY-MM-DD |
+| end | string | 结束日期 YYYY-MM-DD（必须晚于 start） |
 | startTime? | string | 开始时间 HH:mm（分钟粒度 30；缺省视为 00:00，整天） |
 | endTime? | string | 结束时间 HH:mm（分钟粒度 30；缺省视为 24:00，整天） |
 | color | string | 颜色标记（十六进制，如 #1677ff） |
+| customFields? | CustomField[] | 自定义字段（label/value 键值对，可选；详情面板与 hover 提示中展示） |
 
-### DailySchedule（单日日程）
+### DailyTodo（单日待办）
 
 | 字段 | 类型 | 说明 |
 |------|------|------|
 | id | string | 唯一标识 |
-| icon | string | 图标标识（可选；按 key 从 icons 列表中匹配渲染，缺省只显示名称） |
+| icon? | string | 图标标识（可选；按 key 从 icons 列表中匹配渲染，缺省只显示名称） |
 | date | string | 日期 YYYY-MM-DD |
 | name | string | 名称 |
 | startTime? | string | 开始时间 HH:mm（分钟粒度 30；缺省视为 00:00，整天） |
 | endTime? | string | 结束时间 HH:mm（分钟粒度 30；缺省视为 24:00，整天） |
+| customFields? | CustomField[] | 自定义字段（label/value 键值对，可选） |
 
-> 注：包入口导出 `Calendar`、`CalendarProps`、`IconItem`；`TodoRange` / `DailySchedule` 未从包入口导出，TS 消费方可通过 `CalendarProps['todos']` / `CalendarProps['schedules']` 引用其类型。
+### CustomField（自定义字段）
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| label | string | 字段名（必填） |
+| value | string | 字段值（必填） |
+| showOutside? | boolean | 是否展示在外侧（日历横条/日期格内、选中日详情列表直接展示；缺省仅在编辑弹窗与 hover 提示展示） |
+
+> 注：包入口导出 `Calendar`、`CalendarProps`、`IconItem`、`DailyTodo`、`ScheduleRange`、`CustomField`、`HolidayInfo`。
 
 ## 构建与发布（npm 包）
 

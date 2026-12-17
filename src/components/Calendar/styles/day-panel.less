@@ -22,6 +22,10 @@
 .day-panel-actions {
   display: flex;
   gap: 8px;
+
+  .ant-btn {
+    font-size: 12px;
+  }
 }
 
 .day-panel-sub {
@@ -47,10 +51,11 @@
   margin-bottom: 4px;
 }
 
-.day-panel-todo {
+// 日程（跨天范围）
+.day-panel-schedule {
   display: flex;
-  align-items: center;
-  gap: 4px;
+  flex-direction: column;
+  gap: 2px;
   padding: 4px 6px;
   border-radius: 6px;
   cursor: pointer;
@@ -67,52 +72,18 @@
   }
 }
 
-.day-panel-todo-dot {
+.day-panel-schedule-main {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.day-panel-schedule-dot {
   flex: none;
   width: 14px;
   height: 14px;
   border-radius: 3px;
-}
-
-.day-panel-todo-name {
-  flex: 1;
-  min-width: 0;
-  font-size: 13px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.day-panel-todo-range {
-  flex: none;
-  font-size: 11px;
-  color: var(--calendar-color-text-tertiary);
-  white-space: nowrap;
-}
-
-.day-panel-schedule {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 6px;
-  border-radius: 6px;
-  cursor: pointer;
-  background: var(--calendar-color-bg);
-  border: 1px solid var(--calendar-color-border);
-  margin-bottom: 4px;
-
-  &:last-child {
-    margin-bottom: 0;
-  }
-
-  &:hover {
-    border-color: var(--calendar-color-primary);
-  }
-}
-
-.day-panel-schedule-icon {
-  flex: none;
-  display: inline-flex;
 }
 
 .day-panel-schedule-name {
@@ -124,11 +95,124 @@
   text-overflow: ellipsis;
 }
 
-.day-panel-schedule-time {
+.day-panel-schedule-range {
   flex: none;
   font-size: 11px;
   color: var(--calendar-color-text-tertiary);
   white-space: nowrap;
+}
+
+.day-panel-schedule-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  padding-left: 18px;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.day-panel-schedule-field {
+  display: inline-flex;
+  align-items: baseline;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.day-panel-schedule-field-label {
+  flex: none;
+  color: var(--calendar-color-text-tertiary);
+}
+
+.day-panel-schedule-field-sep {
+  flex: none;
+  color: var(--calendar-color-text-tertiary);
+}
+
+.day-panel-schedule-field-value {
+  min-width: 0;
+  color: var(--calendar-color-text-secondary);
+  word-break: break-word;
+}
+
+// 单日待办
+.day-panel-todo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  background: var(--calendar-color-bg);
+  border: 1px solid var(--calendar-color-border);
+  margin-bottom: 4px;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+
+  &:hover {
+    border-color: var(--calendar-color-primary);
+  }
+}
+
+.day-panel-todo-main {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.day-panel-todo-icon {
+  flex: none;
+  display: inline-flex;
+}
+
+.day-panel-todo-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.day-panel-todo-time {
+  flex: none;
+  font-size: 11px;
+  color: var(--calendar-color-text-tertiary);
+  white-space: nowrap;
+}
+
+.day-panel-todo-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  padding-left: 22px;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.day-panel-todo-field {
+  display: inline-flex;
+  align-items: baseline;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.day-panel-todo-field-label {
+  flex: none;
+  color: var(--calendar-color-text-tertiary);
+}
+
+.day-panel-todo-field-sep {
+  flex: none;
+  color: var(--calendar-color-text-tertiary);
+}
+
+.day-panel-todo-field-value {
+  min-width: 0;
+  color: var(--calendar-color-text-secondary);
+  word-break: break-word;
 }
 
 .day-panel-empty {

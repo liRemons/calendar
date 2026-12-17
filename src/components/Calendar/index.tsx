@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Empty } from 'antd';
-import type { ReactNode } from 'react';
 import dayjs from 'dayjs';
 import type { Dayjs } from 'dayjs';
-import type { DailySchedule, HolidayInfo, TodoRange } from '../../types';
+import type { DailyTodo, HolidayInfo, ScheduleRange } from '../../types';
 import { getHolidays } from '../../services/holiday';
 import { fmt, getMonthGrid, startTimeOf } from '../../utils/date';
 import { getHolidayDisplay } from '../../utils/holidayDisplay';
@@ -12,13 +10,13 @@ import { AddTodoModal } from '../AddTodoModal';
 import { AddScheduleModal } from '../AddScheduleModal';
 import { DayCell } from './DayCell';
 import { CalendarHeader } from './CalendarHeader';
-import { TodoLanes } from './TodoLanes';
+import { ScheduleLanes } from './ScheduleLanes';
 import { DayPanel } from './DayPanel';
-import { computeVisibilityRange, getVisibleWeeks, layoutTodos } from './layout';
+import { layoutSchedules } from './layout';
 import type { CalendarProps, ViewMode } from './types';
 import './styles/calendar.less';
 
-export type { CalendarProps, IconItem, TodoSeg, ViewMode, VisibilityRange } from './types';
+export type { CalendarProps, IconItem, ScheduleSeg, ViewMode, VisibilityRange } from './types';
 
 const WEEK_HEADERS = ['一', '二', '三', '四', '五', '六', '日'];
 
@@ -40,49 +38,49 @@ export function Calendar({
   /** 选中日期（YYYY-MM-DD），默认今天；null 表示未选中（不展示详情面板） */
   const [selectedDate, setSelectedDate] = useState<string | null>(fmt(dayjs()));
 
-  /** 内部自维护的待办/日程（外部传入的 todos/schedules 仅作为初始化值） */
-  const [todos, setTodos] = useState<TodoRange[]>(initialTodos ?? []);
-  const [schedules, setSchedules] = useState<DailySchedule[]>(initialSchedules ?? []);
+  /** 内部自维护的待办（单日）/ 日程（跨天范围）（外部传入的 todos/schedules 仅作为初始化值） */
+  const [todos, setTodos] = useState<DailyTodo[]>(initialTodos ?? []);
+  const [schedules, setSchedules] = useState<ScheduleRange[]>(initialSchedules ?? []);
 
   const [todoModal, setTodoModal] = useState<{
     open: boolean;
-    editing: TodoRange | null;
-    initialStart?: string;
-    initialEnd?: string;
+    editing: DailyTodo | null;
+    initialDate?: string;
   }>({ open: false, editing: null });
   const [scheduleModal, setScheduleModal] = useState<{
     open: boolean;
-    editing: DailySchedule | null;
-    initialDate?: string;
+    editing: ScheduleRange | null;
+    initialStart?: string;
+    initialEnd?: string;
   }>({ open: false, editing: null });
 
   // 事件处理器：包裹 isPreview 拦截 + 打开内部 Modal
-  const handleEditTodo = (t: TodoRange) => {
+  const handleEditTodo = (t: DailyTodo) => {
     if (isPreview) return;
     setTodoModal({ open: true, editing: t });
   };
-  const handleEditSchedule = (s: DailySchedule, _date: string) => {
+  const handleEditSchedule = (s: ScheduleRange) => {
     if (isPreview) return;
     setScheduleModal({ open: true, editing: s });
   };
   const handleAddTodo = (date: string) => {
     if (isPreview) return;
-    setTodoModal({ open: true, editing: null, initialStart: date, initialEnd: dayjs(date).add(1, 'day').format('YYYY-MM-DD') });
+    setTodoModal({ open: true, editing: null, initialDate: date });
   };
   const handleAddSchedule = (date: string) => {
     if (isPreview) return;
-    setScheduleModal({ open: true, editing: null, initialDate: date });
+    setScheduleModal({ open: true, editing: null, initialStart: date, initialEnd: dayjs(date).add(1, 'day').format('YYYY-MM-DD') });
   };
 
-  /** 统一的修改提交点：更新内部todos/schedules并通知外部 */
-  const commit = (nextTodos: TodoRange[], nextSchedules: DailySchedule[]) => {
+  /** 统一的修改提交点：更新内部 todos/schedules 并通知外部 */
+  const commit = (nextTodos: DailyTodo[], nextSchedules: ScheduleRange[]) => {
     setTodos(nextTodos);
     setSchedules(nextSchedules);
     onChange?.(nextTodos, nextSchedules);
   };
 
   /** 保存（新增或编辑）待办：按 id 是否存在决定 upsert */
-  const commitSaveTodo = (t: TodoRange) => {
+  const commitSaveTodo = (t: DailyTodo) => {
     const next = todos.some((x) => x.id === t.id)
       ? todos.map((x) => (x.id === t.id ? t : x))
       : [...todos, t];
@@ -97,7 +95,7 @@ export function Calendar({
   };
 
   /** 保存（新增或编辑）日程：按 id 是否存在决定 upsert */
-  const commitSaveSchedule = (s: DailySchedule) => {
+  const commitSaveSchedule = (s: ScheduleRange) => {
     const next = schedules.some((x) => x.id === s.id)
       ? schedules.map((x) => (x.id === s.id ? s : x))
       : [...schedules, s];
@@ -138,17 +136,17 @@ export function Calendar({
   // 计算每日节假日展示数据（"节日名/休/班"文案在 DayCell 渲染层推导）
   const holidayDisplay = useMemo(() => getHolidayDisplay(holidays), [holidays]);
 
-  const schedulesByDate = useMemo(() => {
-    const map: Record<string, DailySchedule[]> = {};
-    schedules?.forEach((s) => {
-      (map[s.date] ??= []).push(s);
+  const todosByDate = useMemo(() => {
+    const map: Record<string, DailyTodo[]> = {};
+    todos?.forEach((t) => {
+      (map[t.date] ??= []).push(t);
     });
     // 同一天内按开始时间升序（缺省时间为 00:00，排在最前）
     Object.values(map).forEach((list) =>
       list.sort((a, b) => startTimeOf(a).localeCompare(startTimeOf(b))),
     );
     return map;
-  }, [schedules]);
+  }, [todos]);
 
   const weeks = useMemo(() => {
     const rows: (typeof grid)[] = [];
@@ -156,10 +154,10 @@ export function Calendar({
     return rows;
   }, [grid]);
 
-  // ✅ 修复：按周独立分配泳道，确保每周 lane 从 0 开始
-  const { todoSegs, todoLanesByDate, todoOverflowByDate, compactTodosByDate } = useMemo(
-    () => layoutTodos(todos, grid),
-    [todos, grid],
+  // 按周独立分配泳道，确保每周 lane 从 0 开始
+  const { scheduleSegs, scheduleLanesByDate, scheduleOverflowByDate } = useMemo(
+    () => layoutSchedules(schedules, grid),
+    [schedules, grid],
   );
 
   const todayStr = fmt(dayjs());
@@ -186,16 +184,26 @@ export function Calendar({
     setSelectedDate(d);
   };
 
-  // "仅待办和日程"模式：计算有内容的周行范围（首~尾，中间周照常展示）
-  const visibilityRange = useMemo(
-    () => computeVisibilityRange(todos, schedules, dateIndexOf),
-    [todos, schedules, dateIndexOf],
-  );
+  /** 日历=纯日历（仅圆点标识）；事项=日历 + 日程横条与待办 */
+  const showItems = viewMode === 'items';
 
-  // "仅待办和日程"模式下实际渲染的周行（保留全量网格中的原始行号，用于待办横条定位）
-  const visibleWeeks = useMemo(
-    () => getVisibleWeeks(weeks, viewMode, visibilityRange),
-    [weeks, viewMode, visibilityRange],
+  /** 每个日期是否存在日程（纯日历模式下用于圆点标识） */
+  const scheduleDates = useMemo(() => {
+    const set = new Set<string>();
+    if (!Array.isArray(schedules)) return set;
+    schedules.forEach((s) => {
+      if (!s || !s.start || !s.end) return;
+      grid.forEach((g) => {
+        const ds = fmt(g.date);
+        if (s.start <= ds && ds <= s.end) set.add(ds);
+      });
+    });
+    return set;
+  }, [schedules, grid]);
+
+  const selectedSchedules = useMemo(
+    () => (selectedDate ? schedules.filter((s) => s.start <= selectedDate && selectedDate <= s.end) : []),
+    [schedules, selectedDate],
   );
 
   return (
@@ -219,55 +227,55 @@ export function Calendar({
             </div>
           ))}
         </div>
-        <div className="day-grid">
-          {visibleWeeks.length === 0 ? (
-            <div className="calendar-empty">
-              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="本月暂无待办和日程" />
+        <div className={`day-grid${showItems ? '' : ' day-grid-pure'}`}>
+          {weeks.map((week, weekRow) => (
+            <div key={weekRow} className="day-week">
+              {week.map(({ date, inMonth }) => {
+                const dateStr = fmt(date);
+                const dow = date.day();
+                const isWeekend = dow === 0 || dow === 6;
+                return (
+                  <DayCell
+                    key={dateStr}
+                    dateStr={dateStr}
+                    day={date.date()}
+                    inMonth={inMonth}
+                    isToday={dateStr === todayStr}
+                    isWeekend={isWeekend}
+                    holiday={holidayDisplay[dateStr]}
+                    scheduleLanes={showItems ? scheduleLanesByDate[dateStr] ?? 0 : 0}
+                    scheduleOverflow={showItems ? scheduleOverflowByDate[dateStr] ?? 0 : 0}
+                    todos={todosByDate[dateStr] ?? []}
+                    showItems={showItems}
+                    hasSchedule={scheduleDates.has(dateStr)}
+                    onEditTodo={handleEditTodo}
+                    onEditSchedule={handleEditSchedule}
+                    icons={icons}
+                    selected={selectedDate === dateStr}
+                    onSelect={toggleSelect}
+                  />
+                );
+              })}
+              {showItems && (
+                <ScheduleLanes
+                  segs={scheduleSegs.filter((s) => s.weekRow === weekRow)}
+                  onEditSchedule={handleEditSchedule}
+                />
+              )}
             </div>
-          ) : (
-            visibleWeeks.map(({ week, rowIndex: weekRow }) => (
-              <div key={weekRow} className="day-week">
-                {week.map(({ date, inMonth }) => {
-                  const dateStr = fmt(date);
-                  const dow = date.day();
-                  const isWeekend = dow === 0 || dow === 6;
-                  return (
-                    <DayCell
-                      key={dateStr}
-                      dateStr={dateStr}
-                      day={date.date()}
-                      inMonth={inMonth}
-                      isToday={dateStr === todayStr}
-                      isWeekend={isWeekend}
-                      holiday={holidayDisplay[dateStr]}
-                      todoLanes={todoLanesByDate[dateStr] ?? 0}
-                      todoOverflow={todoOverflowByDate[dateStr] ?? 0}
-                      compactTodos={compactTodosByDate[dateStr] ?? []}
-                      onEditTodo={handleEditTodo}
-                      schedules={schedulesByDate[dateStr] ?? []}
-                      onEditSchedule={handleEditSchedule}
-                      icons={icons}
-                      selected={selectedDate === dateStr}
-                      onSelect={toggleSelect}
-                    />
-                  );
-                })}
-                <TodoLanes segs={todoSegs.filter((s) => s.weekRow === weekRow)} onEditTodo={handleEditTodo} />
-              </div>
-            ))
-          )}
+          ))}
         </div>
       </div>
       {selectedDate && (
         <DayPanel
           dateStr={selectedDate}
           holiday={holidayDisplay[selectedDate]}
-          todos={todos?.filter((t) => t.start <= selectedDate && selectedDate <= t.end)}
-          schedules={schedulesByDate[selectedDate] ?? []}
+          schedules={selectedSchedules}
+          todos={todosByDate[selectedDate] ?? []}
+          onEditSchedule={handleEditSchedule}
           onEditTodo={handleEditTodo}
-          onEditSchedule={(s) => handleEditSchedule(s, selectedDate)}
-          onAddTodo={() => handleAddTodo(selectedDate)}
           onAddSchedule={() => handleAddSchedule(selectedDate)}
+          onAddTodo={() => handleAddTodo(selectedDate)}
           isPreview={isPreview}
           icons={icons}
         />
@@ -275,8 +283,8 @@ export function Calendar({
       <AddTodoModal
         open={todoModal.open}
         editing={todoModal.editing}
-        initialStart={todoModal.initialStart}
-        initialEnd={todoModal.initialEnd}
+        initialDate={todoModal.initialDate}
+        icons={icons || []}
         onClose={() => setTodoModal({ open: false, editing: null })}
         onSave={commitSaveTodo}
         onDelete={commitDeleteTodo}
@@ -284,8 +292,8 @@ export function Calendar({
       <AddScheduleModal
         open={scheduleModal.open}
         editing={scheduleModal.editing}
-        initialDate={scheduleModal.initialDate}
-        icons={icons || []}
+        initialStart={scheduleModal.initialStart}
+        initialEnd={scheduleModal.initialEnd}
         onClose={() => setScheduleModal({ open: false, editing: null })}
         onSave={commitSaveSchedule}
         onDelete={commitDeleteSchedule}
