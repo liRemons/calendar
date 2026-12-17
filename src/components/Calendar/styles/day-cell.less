@@ -80,11 +80,19 @@
   }
 
   .day-lunar {
-    display: inline-flex;
+    display: flex;
+    width: 100%;
+    min-width: 0;
     align-items: center;
     justify-content: center;
     gap: 2px;
     max-width: 100%;
+    padding-right: 0;
+  }
+
+  .day-cell.holiday-off .day-lunar,
+  .day-cell.holiday-work .day-lunar {
+    padding-right: 0;
   }
 
   .day-lunar-text {
@@ -92,6 +100,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    text-align: center;
   }
 
   .day-num {
@@ -100,6 +109,12 @@
 }
 
 .day-lunar {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  justify-content: center;
+  gap: 2px;
   font-size: 11px;
   line-height: 15px;
   color: var(--calendar-color-text-tertiary);
@@ -111,6 +126,13 @@
     color: var(--calendar-color-festival);
     font-weight: 500;
   }
+}
+
+.day-lunar-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
 }
 
 .day-holiday {
@@ -156,6 +178,19 @@
   flex: none;
 }
 
+// 纯日历模式不展示事项内容，单元格收紧高度（默认高度留给事项列表）
+.day-grid-pure .day-cell,
+.day-grid-items .day-week.is-empty .day-cell {
+  min-height: 46px;
+}
+
+@media screen and (max-width: 500px) {
+  .day-grid-pure .day-cell,
+  .day-grid-items .day-week.is-empty .day-cell {
+    min-height: 44px;
+  }
+}
+
 // 纯日历模式：有待办或日程的日期紧跟农历文字下方显示一个小圆点
 .day-dot {
   display: block;
@@ -166,6 +201,11 @@
   border-radius: 50%;
   background: var(--calendar-color-primary);
   pointer-events: none;
+
+  &.day-dot-done {
+    background: var(--calendar-color-text-tertiary);
+    opacity: 0.55;
+  }
 }
 
 // 单日待办列表（以及超出的日程折叠提示）
@@ -201,6 +241,14 @@
   &:hover .todo-item-name {
     color: var(--calendar-color-primary);
   }
+
+  &.is-done {
+    opacity: 0.6;
+
+    .todo-item-name {
+      text-decoration: line-through;
+    }
+  }
 }
 
 .todo-item-icon {
@@ -213,7 +261,8 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--calendar-color-border-strong);
+  // 使用正文文字色（--calendar-color-border-strong 在宿主主题里常被映射为很浅的边框色）
+  color: var(--calendar-color-text);
 }
 
 .todo-more {

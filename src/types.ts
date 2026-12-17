@@ -23,6 +23,8 @@ export interface ScheduleRange {
   endTime?: string;
   /** 颜色标记（十六进制，如 #1677ff） */
   color: string;
+  /** 是否已完成（可选，缺省视为未完成） */
+  done?: boolean;
   /** 自定义字段（可选，label/value 键值对列表） */
   customFields?: CustomField[];
 }
@@ -40,6 +42,8 @@ export interface DailyTodo {
   startTime?: string;
   /** 结束时间 HH:mm（可选，分钟粒度 30；缺省视为 24:00，整天） */
   endTime?: string;
+  /** 是否已完成（可选，缺省视为未完成） */
+  done?: boolean;
   /** 自定义字段（可选，label/value 键值对列表） */
   customFields?: CustomField[];
 }

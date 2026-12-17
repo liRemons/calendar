@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
-import { Button, Col, DatePicker, Form, Input, Modal, Row, Space, TimePicker } from 'antd';
+import { memo, useEffect, useState } from 'react';
+import { Button, Checkbox, Col, DatePicker, Form, Input, Modal, Row, Space, TimePicker } from 'antd';
 import { StopOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import type { Dayjs } from 'dayjs';
 import type { CustomField, DailyTodo } from '../types';
+import { generateId } from '../utils/id';
 import type { IconItem } from './Calendar/types';
 import {
   CustomFieldsFormItem,
@@ -55,7 +56,7 @@ export interface AddTodoModalProps {
   onDelete: (id: string) => void;
 }
 
-export function AddTodoModal({
+export const AddTodoModal = memo(function AddTodoModal({
   open,
   editing,
   initialDate,
@@ -67,36 +68,36 @@ export function AddTodoModal({
   const [form] = Form.useForm();
   const [customFields, setCustomFields] = useState<CustomField[]>([]);
   const [customFieldError, setCustomFieldError] = useState<CustomFieldError>(null);
+  const [done, setDone] = useState(false);
   const isEdit = !!editing;
 
   useEffect(() => {
     if (!open) return;
     setCustomFields(editing?.customFields ?? []);
     setCustomFieldError(null);
-    setTimeout(() => {
-      if (editing) {
-        form.setFieldsValue({
-          icon: editing.icon,
-          date: dayjs(editing.date),
-          name: editing.name,
-          // 单边时间也要还原（只填开始或只填结束），否则编辑保存会把已有时间丢掉
-          timeRange:
-            editing.startTime || editing.endTime
-              ? [
-                  editing.startTime ? dayjs(editing.startTime, 'HH:mm') : null,
-                  editing.endTime ? dayjs(editing.endTime, 'HH:mm') : null,
-                ]
-              : null,
-        });
-      } else {
-        form.setFieldsValue({
-          icon: undefined,
-          date: initialDate ? dayjs(initialDate) : dayjs(),
-          timeRange: null,
-        });
-        form.resetFields(['name']);
-      }
-    }, 100);
+    setDone(!!editing?.done);
+    if (editing) {
+      form.setFieldsValue({
+        icon: editing.icon,
+        date: dayjs(editing.date),
+        name: editing.name,
+        // 单边时间也要还原（只填开始或只填结束），否则编辑保存会把已有时间丢掉
+        timeRange:
+          editing.startTime || editing.endTime
+            ? [
+                editing.startTime ? dayjs(editing.startTime, 'HH:mm') : null,
+                editing.endTime ? dayjs(editing.endTime, 'HH:mm') : null,
+              ]
+            : null,
+      });
+    } else {
+      form.setFieldsValue({
+        icon: undefined,
+        date: initialDate ? dayjs(initialDate) : dayjs(),
+        timeRange: null,
+      });
+      form.resetFields(['name']);
+    }
   }, [open, editing, initialDate, form]);
 
   const handleOk = async () => {
@@ -110,12 +111,14 @@ export function AddTodoModal({
     const validFields = collectCustomFields(customFields);
     const timeRange = values.timeRange as [Dayjs, Dayjs] | null;
     onSave({
-      id: editing?.id ?? crypto.randomUUID(),
+      id: editing?.id ?? generateId(),
       icon: icons.length > 0 ? ((values.icon as string | undefined) || undefined) : editing?.icon,
       date: (values.date as Dayjs).format('YYYY-MM-DD'),
       name: (values.name as string).trim(),
       startTime: timeRange?.[0] ? timeRange[0].format('HH:mm') : undefined,
       endTime: timeRange?.[1] ? timeRange[1].format('HH:mm') : undefined,
+      // 详情面板勾选框与弹窗底部勾选框共用同一完成状态，保存时统一回写
+      ...(done ? { done: true } : {}),
       customFields: validFields.length ? validFields : undefined,
     });
     onClose();
@@ -134,19 +137,24 @@ export function AddTodoModal({
       onCancel={onClose}
       okText="保存"
       cancelText="取消"
-      destroyOnClose
+      forceRender
       footer={
-        <Space>
-          {isEdit && (
-            <Button danger autoInsertSpace={false} onClick={handleDelete}>
-              删除
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+          <Checkbox checked={done} onChange={(e) => setDone(e.target.checked)}>
+            已完成
+          </Checkbox>
+          <Space>
+            {isEdit && (
+              <Button danger autoInsertSpace={false} onClick={handleDelete}>
+                删除
+              </Button>
+            )}
+            <Button autoInsertSpace={false} onClick={onClose}>取消</Button>
+            <Button type="primary" autoInsertSpace={false} onClick={handleOk}>
+              保存
             </Button>
-          )}
-          <Button autoInsertSpace={false} onClick={onClose}>取消</Button>
-          <Button type="primary" autoInsertSpace={false} onClick={handleOk}>
-            保存
-          </Button>
-        </Space>
+          </Space>
+        </div>
       }
     >
       <Form form={form} layout="vertical" preserve={false}>
@@ -187,4 +195,4 @@ export function AddTodoModal({
       </Form>
     </Modal>
   );
-}
+});

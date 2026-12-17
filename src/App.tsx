@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button } from 'antd';
+import dayjs from 'dayjs';
 import { Calendar } from './components/Calendar';
 import type { DailyTodo, ScheduleRange } from './types';
 import { useLocalStorage } from './hooks/useLocalStorage';
@@ -57,9 +58,11 @@ function seedMockData() {
 
 seedMockData();
 
-export default function App({ isPreview }: IProps) {
+export default function App({ isPreview: initialPreview }: IProps) {
   const [todos, setTodos] = useLocalStorage<DailyTodo[]>(STORAGE_KEYS.todos, []);
   const [schedules, setSchedules] = useLocalStorage<ScheduleRange[]>(STORAGE_KEYS.schedules, []);
+  /** 演示外部传入 isPreview 变量动态切换编辑态/预览态 */
+  const [isPreview, setIsPreview] = useState<boolean>(!!initialPreview);
   /** Calendar 只在挂载时读取初始数据，重置示例时换 key 让它用新数据重新初始化 */
   const [resetKey, setResetKey] = useState(0);
 
@@ -73,6 +76,33 @@ export default function App({ isPreview }: IProps) {
     setTodos(nextTodos);
     setSchedules(nextSchedules);
     setResetKey((k) => k + 1);
+  };
+
+  /** 外部 state 直接修改 todos/schedules：验证编辑态与预览态下都会响应外部变量变化 */
+  const handleAppendExternal = () => {
+    const today = dayjs().format('YYYY-MM-DD');
+    const stamp = Date.now();
+    setTodos([
+      ...todos,
+      {
+        id: `external-todo-${stamp}`,
+        icon: 'ln-icon-jian',
+        date: today,
+        name: '外部传入待办',
+        startTime: '10:00',
+        endTime: '11:00',
+      },
+    ]);
+    setSchedules([
+      ...schedules,
+      {
+        id: `external-schedule-${stamp}`,
+        name: '外部传入日程',
+        start: today,
+        end: dayjs().add(2, 'day').format('YYYY-MM-DD'),
+        color: '#13c2c2',
+      },
+    ]);
   };
 
   return (
@@ -95,6 +125,23 @@ export default function App({ isPreview }: IProps) {
           重置示例数据
         </Button>
       )}
+      {/* 外部变量验证入口：切换编辑态/预览态 + 直接修改外部 todos/schedules */}
+      <div style={{ position: 'fixed', left: 16, bottom: 16, zIndex: 100, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <Button
+          size="small"
+          onClick={() => setIsPreview((v) => !v)}
+          title="通过外部 isPreview 变量切换编辑态/预览态"
+        >
+          {isPreview ? '当前：预览态（点击切编辑）' : '当前：编辑态（点击切预览）'}
+        </Button>
+        <Button
+          size="small"
+          onClick={handleAppendExternal}
+          title="由外部 state 修改 todos/schedules 后传入 Calendar，编辑态与预览态都会同步"
+        >
+          外部追加待办+日程
+        </Button>
+      </div>
     </>
   );
 }

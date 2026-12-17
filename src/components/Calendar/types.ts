@@ -12,9 +12,9 @@ export interface IconItem {
 }
 
 export interface CalendarProps {
-  /** 初始的待办列表（单日待办，仅初始化时生效，后续由组件内部状态维护） */
+  /** 待办列表（单日待办）：编辑态与预览态均响应外部更新，内容变化时同步覆盖内部数据 */
   todos?: DailyTodo[];
-  /** 初始的日程列表（跨天范围，仅初始化时生效，后续由组件内部状态维护） */
+  /** 日程列表（跨天范围）：编辑态与预览态均响应外部更新，内容变化时同步覆盖内部数据 */
   schedules?: ScheduleRange[];
   /** 数据变更回调：每次内部 todos/schedules 修改后调用，参数为最新值 */
   onChange?: (todos: DailyTodo[], schedules: ScheduleRange[]) => void;
@@ -30,6 +30,14 @@ export interface CalendarProps {
   isPreview?: boolean;
   /** 待办可用图标列表 */
   icons?: IconItem[];
+  /** 日历展示月份变化（含首次挂载），格式 YYYY-MM，供外部按当前月拉取数据 */
+  onMonthChange?: (monthKey: string) => void;
+  /** 外部月份数据加载中（显示在头部刷新图标，不卸载日历） */
+  dataLoading?: boolean;
+  /** 初始展示月份（YYYY-MM），缺省为今天所在月份 */
+  initialMonth?: string;
+  /** 头部标题旁展示的相对日期文案（如 今天 / 27天前 / 3天后） */
+  relativeLabel?: string;
 }
 
 /** 日程横条段（按周行分段渲染） */

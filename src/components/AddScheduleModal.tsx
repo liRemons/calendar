@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
-import { Button, Col, ColorPicker, DatePicker, Form, Input, Modal, Row, Space, TimePicker } from 'antd';
+import { memo, useEffect, useState } from 'react';
+import { Button, Checkbox, Col, ColorPicker, DatePicker, Form, Input, Modal, Row, Space, TimePicker } from 'antd';
 import type { RuleObject } from 'antd/es/form';
 import { PlusOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import type { Dayjs } from 'dayjs';
 import type { CustomField, ScheduleRange } from '../types';
+import { generateId } from '../utils/id';
 import {
   CustomFieldsFormItem,
   collectCustomFields,
@@ -70,7 +71,7 @@ export interface AddScheduleModalProps {
   onDelete: (id: string) => void;
 }
 
-export function AddScheduleModal({
+export const AddScheduleModal = memo(function AddScheduleModal({
   open,
   editing,
   initialStart,
@@ -82,33 +83,33 @@ export function AddScheduleModal({
   const [form] = Form.useForm();
   const [customFields, setCustomFields] = useState<CustomField[]>([]);
   const [customFieldError, setCustomFieldError] = useState<CustomFieldError>(null);
+  const [done, setDone] = useState(false);
   const isEdit = !!editing;
 
   useEffect(() => {
     if (!open) return;
     setCustomFields(editing?.customFields ?? []);
     setCustomFieldError(null);
-    setTimeout(() => {
-      if (editing) {
-        form.setFieldsValue({
-          name: editing.name,
-          start: dayjs(editing.start),
-          end: dayjs(editing.end),
-          startTime: editing.startTime ? dayjs(editing.startTime, 'HH:mm') : null,
-          endTime: editing.endTime ? dayjs(editing.endTime, 'HH:mm') : null,
-          color: editing.color,
-        });
-      } else {
-        form.setFieldsValue({
-          color: PRESET_COLORS[5],
-          start: initialStart ? dayjs(initialStart) : dayjs(),
-          end: initialEnd ? dayjs(initialEnd) : dayjs().add(1, 'day'),
-          startTime: null,
-          endTime: null,
-        });
-        form.resetFields(['name']);
-      }
-    }, 100);
+    setDone(!!editing?.done);
+    if (editing) {
+      form.setFieldsValue({
+        name: editing.name,
+        start: dayjs(editing.start),
+        end: dayjs(editing.end),
+        startTime: editing.startTime ? dayjs(editing.startTime, 'HH:mm') : null,
+        endTime: editing.endTime ? dayjs(editing.endTime, 'HH:mm') : null,
+        color: editing.color,
+      });
+    } else {
+      form.setFieldsValue({
+        color: PRESET_COLORS[5],
+        start: initialStart ? dayjs(initialStart) : dayjs(),
+        end: initialEnd ? dayjs(initialEnd) : dayjs().add(1, 'day'),
+        startTime: null,
+        endTime: null,
+      });
+      form.resetFields(['name']);
+    }
   }, [open, editing, initialStart, initialEnd, form]);
 
   const endRule: RuleObject = {
@@ -159,13 +160,15 @@ export function AddScheduleModal({
     const startTime = values.startTime as Dayjs | null;
     const endTime = values.endTime as Dayjs | null;
     onSave({
-      id: editing?.id ?? crypto.randomUUID(),
+      id: editing?.id ?? generateId(),
       name: (values.name as string).trim(),
       start: (values.start as Dayjs).format('YYYY-MM-DD'),
       end: (values.end as Dayjs).format('YYYY-MM-DD'),
       startTime: startTime ? startTime.format('HH:mm') : undefined,
       endTime: endTime ? endTime.format('HH:mm') : undefined,
       color: values.color as string,
+      // 日程跨天重复出现在多天，完成状态放在编辑弹窗底部统一标记（整条日程生效）
+      ...(done ? { done: true } : {}),
       customFields: validFields.length ? validFields : undefined,
     });
     onClose();
@@ -183,26 +186,31 @@ export function AddScheduleModal({
       onCancel={onClose}
       okText="保存"
       cancelText="取消"
-      destroyOnClose
+      forceRender
       footer={
-        <Space>
-          {isEdit && (
-            <Button danger autoInsertSpace={false} onClick={handleDelete}>
-              删除
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+          <Checkbox checked={done} onChange={(e) => setDone(e.target.checked)}>
+            已完成
+          </Checkbox>
+          <Space>
+            {isEdit && (
+              <Button danger autoInsertSpace={false} onClick={handleDelete}>
+                删除
+              </Button>
+            )}
+            <Button autoInsertSpace={false} onClick={onClose}>取消</Button>
+            <Button type="primary" autoInsertSpace={false} onClick={handleOk}>
+              保存
             </Button>
-          )}
-          <Button autoInsertSpace={false} onClick={onClose}>取消</Button>
-          <Button type="primary" autoInsertSpace={false} onClick={handleOk}>
-            保存
-          </Button>
-        </Space>
+          </Space>
+        </div>
       }
     >
       <Form form={form} layout="vertical" preserve={false}>
         <Form.Item label="日程名称" name="name" rules={[{ required: true, message: '请输入日程名称' }, { max: 30 }]}>
           <Input placeholder="如：北京行程" maxLength={30} />
         </Form.Item>
-        <Row gutter={8}>
+                <Row gutter={8}>
           <Col span={12}>
             <Form.Item
               label="开始日期"
@@ -262,4 +270,4 @@ export function AddScheduleModal({
       </Form>
     </Modal>
   );
-}
+});

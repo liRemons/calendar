@@ -1,4 +1,4 @@
-import { Button, Empty } from 'antd';
+import { Button, Checkbox, Empty } from 'antd';
 import dayjs from 'dayjs';
 import type { DailyTodo, ScheduleRange } from '../../types';
 import type { HolidayDisplay } from '../../utils/holidayDisplay';
@@ -26,6 +26,8 @@ interface DayPanelProps {
   todos: DailyTodo[];
   onEditSchedule: (s: ScheduleRange) => void;
   onEditTodo: (t: DailyTodo) => void;
+  /** 勾选/取消完成待办 */
+  onToggleTodo: (t: DailyTodo) => void;
   onAddSchedule: () => void;
   onAddTodo: () => void;
   isPreview?: boolean;
@@ -40,6 +42,7 @@ export function DayPanel({
   todos,
   onEditSchedule,
   onEditTodo,
+  onToggleTodo,
   onAddSchedule,
   onAddTodo,
   isPreview,
@@ -47,6 +50,81 @@ export function DayPanel({
 }: DayPanelProps) {
   const d = dayjs(dateStr);
   const refYear = d.year();
+
+  const renderSchedule = (s: ScheduleRange) => {
+    const fields = getOutsideCustomFields(s.customFields);
+    return (
+      <div
+        key={s.id}
+        className={`day-panel-schedule${s.done ? ' is-done' : ''}`}
+        onClick={() => onEditSchedule(s)}
+        title="点击编辑"
+      >
+        <div className="day-panel-schedule-main">
+          <span className="day-panel-schedule-dot" style={{ background: s.color }} />
+          <span className="day-panel-schedule-name">{s.name}</span>
+          <span className="day-panel-schedule-range">
+            {shortDate(s.start, refYear)}
+            {s.startTime ? ` ${s.startTime}` : ''} ~ {shortDate(s.end, refYear)}
+            {s.endTime ? ` ${s.endTime}` : ''}
+          </span>
+        </div>
+        {fields.length > 0 && (
+          <div className="day-panel-schedule-fields">
+            {fields.map((f, i) => (
+              <span className="day-panel-schedule-field" key={`${f.label}-${i}`}>
+                <span className="day-panel-schedule-field-label">{f.label}</span>
+                <span className="day-panel-schedule-field-sep">：</span>
+                <span className="day-panel-schedule-field-value">{f.value}</span>
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderTodo = (t: DailyTodo) => {
+    const iconItem = icons?.find((i) => i.key === t.icon);
+    const fields = getOutsideCustomFields(t.customFields);
+    return (
+      <div
+        key={t.id}
+        className={`day-panel-todo${t.done ? ' is-done' : ''}`}
+        onClick={() => onEditTodo(t)}
+        title="点击编辑"
+      >
+        <div className="day-panel-todo-main">
+          <span
+            className="day-panel-check"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <Checkbox
+              checked={!!t.done}
+              onChange={() => onToggleTodo(t)}
+              aria-label={t.done ? `取消完成：${t.name}` : `标记完成：${t.name}`}
+            />
+          </span>
+          {iconItem?.icon ? <span className="day-panel-todo-icon">{iconItem.icon}</span> : null}
+          <span className="day-panel-todo-name">
+            {iconItem?.tip ? `${iconItem.tip}: ${t.name}` : t.name}
+          </span>
+          {formatTimeRange(t) && <span className="day-panel-todo-time">{formatTimeRange(t)}</span>}
+        </div>
+        {fields.length > 0 && (
+          <div className="day-panel-todo-fields">
+            {fields.map((f, i) => (
+              <span className="day-panel-todo-field" key={`${f.label}-${i}`}>
+                <span className="day-panel-todo-field-label">{f.label}</span>
+                <span className="day-panel-todo-field-sep">：</span>
+                <span className="day-panel-todo-field-value">{f.value}</span>
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   return (
     <div className="day-panel">
@@ -76,78 +154,13 @@ export function DayPanel({
       {
         !!schedules?.length && <div className="day-panel-section">
           <div className="day-panel-subtitle">日程（{schedules.length}）</div>
-          {(
-            schedules.map((s) => {
-              const fields = getOutsideCustomFields(s.customFields);
-              return (
-                <div
-                  key={s.id}
-                  className="day-panel-schedule"
-                  onClick={() => onEditSchedule(s)}
-                  title="点击编辑"
-                >
-                  <div className="day-panel-schedule-main">
-                    <span className="day-panel-schedule-dot" style={{ background: s.color }} />
-                    <span className="day-panel-schedule-name">{s.name}</span>
-                    <span className="day-panel-schedule-range">
-                      {shortDate(s.start, refYear)}
-                      {s.startTime ? ` ${s.startTime}` : ''} ~ {shortDate(s.end, refYear)}
-                      {s.endTime ? ` ${s.endTime}` : ''}
-                    </span>
-                  </div>
-                  {fields.length > 0 && (
-                    <div className="day-panel-schedule-fields">
-                      {fields.map((f, i) => (
-                        <span className="day-panel-schedule-field" key={`${f.label}-${i}`}>
-                          <span className="day-panel-schedule-field-label">{f.label}</span>
-                          <span className="day-panel-schedule-field-sep">：</span>
-                          <span className="day-panel-schedule-field-value">{f.value}</span>
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })
-          )}
+          {schedules.map(renderSchedule)}
         </div>
       }
       {
         !!todos?.length && <div className="day-panel-section">
           <div className="day-panel-subtitle">待办（{todos.length}）</div>
-          {(
-            todos.map((t) => {
-              const iconItem = icons?.find((i) => i.key === t.icon);
-              const fields = getOutsideCustomFields(t.customFields);
-              return (
-                <div
-                  key={t.id}
-                  className="day-panel-todo"
-                  onClick={() => onEditTodo(t)}
-                  title="点击编辑"
-                >
-                  <div className="day-panel-todo-main">
-                    {iconItem?.icon ? <span className="day-panel-todo-icon">{iconItem.icon}</span> : null}
-                    <span className="day-panel-todo-name">
-                      {iconItem?.tip ? `${iconItem.tip}: ${t.name}` : t.name}
-                    </span>
-                    {formatTimeRange(t) && <span className="day-panel-todo-time">{formatTimeRange(t)}</span>}
-                  </div>
-                  {fields.length > 0 && (
-                    <div className="day-panel-todo-fields">
-                      {fields.map((f, i) => (
-                        <span className="day-panel-todo-field" key={`${f.label}-${i}`}>
-                          <span className="day-panel-todo-field-label">{f.label}</span>
-                          <span className="day-panel-todo-field-sep">：</span>
-                          <span className="day-panel-todo-field-value">{f.value}</span>
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })
-          )}
+          {todos.map(renderTodo)}
         </div>
       }
 

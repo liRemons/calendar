@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Tooltip } from 'antd';
 import type { ScheduleRange } from '../../types';
 import { formatTimeRange } from '../../utils/date';
@@ -13,7 +14,7 @@ interface ScheduleLanesProps {
 }
 
 /** 单周行内的日程横条覆盖层 */
-export function ScheduleLanes({ segs, onEditSchedule }: ScheduleLanesProps) {
+export const ScheduleLanes = memo(function ScheduleLanes({ segs, onEditSchedule }: ScheduleLanesProps) {
   return (
     <div className="schedule-lanes">
       {segs.map((seg, i) => {
@@ -25,6 +26,7 @@ export function ScheduleLanes({ segs, onEditSchedule }: ScheduleLanesProps) {
         const outsideFields = formatOutsideCustomFields(s.customFields);
         const barLabel = outsideFields.length ? `${baseLabel} · ${outsideFields.join(' · ')}` : baseLabel;
         const tipLines = getItemTipLines(`${s.name}（${rangeTip}）`, s.customFields);
+        if (s.done) tipLines.unshift('已完成');
         return (
           <Tooltip
             key={`${s.id}-${i}`}
@@ -37,7 +39,7 @@ export function ScheduleLanes({ segs, onEditSchedule }: ScheduleLanesProps) {
             }
           >
             <span
-              className={`schedule-bar${seg.roundLeft ? ' round-left' : ''}${seg.roundRight ? ' round-right' : ''}`}
+              className={`schedule-bar${seg.roundLeft ? ' round-left' : ''}${seg.roundRight ? ' round-right' : ''}${s.done ? ' is-done' : ''}`}
               style={{
                 top: SCHEDULE_BAR_TOP + seg.lane * SCHEDULE_LANE_HEIGHT,
                 left: `${(seg.leftEdge / 7) * 100}%`,
@@ -58,4 +60,4 @@ export function ScheduleLanes({ segs, onEditSchedule }: ScheduleLanesProps) {
       })}
     </div>
   );
-}
+});

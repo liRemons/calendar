@@ -111,6 +111,23 @@
   line-height: 1.4;
 }
 
+.day-panel-schedule.is-done {
+  .day-panel-schedule-dot,
+  .day-panel-schedule-range,
+  .day-panel-schedule-fields {
+    opacity: 0.55;
+  }
+
+  .day-panel-schedule-name {
+    color: var(--calendar-color-text-tertiary);
+    text-decoration: line-through;
+  }
+
+  &:hover {
+    border-color: var(--calendar-color-border-strong);
+  }
+}
+
 .day-panel-schedule-field {
   display: inline-flex;
   align-items: baseline;
@@ -162,6 +179,38 @@
   min-width: 0;
 }
 
+.day-panel-check {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  margin: -3px;
+  line-height: 1;
+  cursor: pointer;
+
+  .ant-checkbox-wrapper {
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+.day-panel-todo.is-done {
+  .day-panel-todo-icon,
+  .day-panel-todo-time,
+  .day-panel-todo-fields {
+    opacity: 0.55;
+  }
+
+  .day-panel-todo-name {
+    color: var(--calendar-color-text-tertiary);
+    text-decoration: line-through;
+  }
+
+  &:hover {
+    border-color: var(--calendar-color-border-strong);
+  }
+}
+
 .day-panel-todo-icon {
   flex: none;
   display: inline-flex;
@@ -187,7 +236,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 2px 12px;
-  padding-left: 22px;
+  padding-left: 26px;
   font-size: 11px;
   line-height: 1.4;
 }

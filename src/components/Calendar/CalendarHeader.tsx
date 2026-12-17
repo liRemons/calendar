@@ -7,6 +7,7 @@ interface CalendarHeaderProps {
   month: number;
   viewMode: ViewMode;
   loading: boolean;
+  relativeLabel?: string;
   onViewModeChange: (m: ViewMode) => void;
   onToday: () => void;
   onPrevMonth: () => void;
@@ -20,6 +21,7 @@ export function CalendarHeader({
   month,
   viewMode,
   loading,
+  relativeLabel,
   onViewModeChange,
   onToday,
   onPrevMonth,
@@ -30,6 +32,7 @@ export function CalendarHeader({
     <div className="calendar-header">
       <span className="calendar-title">
         {year}年{month + 1}月
+        {relativeLabel && <span className="calendar-title-relative">{relativeLabel}</span>}
       </span>
       <Segmented
         size="small"
@@ -41,18 +44,22 @@ export function CalendarHeader({
         onChange={(v) => onViewModeChange(v as ViewMode)}
       />
       {
-        !isPreview && <Space>
-          <Button shape="circle" size="small" onClick={onToday}>
-            今
-          </Button>
-          <Button shape="circle" size="small" onClick={onPrevMonth}>
-            <LeftOutlined />
-          </Button>
-          <Button shape="circle" size="small" onClick={onNextMonth}>
-            <RightOutlined />
-          </Button>
-          {loading && <Spin size="small" />}
-        </Space>
+        !isPreview && <>
+          <span className="calendar-loading-slot">
+            {loading && <Spin size="small" />}
+          </span>
+          <Space size={6}>
+            <Button shape="circle" size="small" onClick={onToday}>
+              今
+            </Button>
+            <Button shape="circle" size="small" onClick={onPrevMonth}>
+              <LeftOutlined />
+            </Button>
+            <Button shape="circle" size="small" onClick={onNextMonth}>
+              <RightOutlined />
+            </Button>
+          </Space>
+        </>
       }
     </div>
   );

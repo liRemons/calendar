@@ -53,6 +53,7 @@ export function createMockCalendarData(base: Dayjs = dayjs()): {
       startTime: '20:00',
       endTime: '23:30',
       color: '#fa8c16',
+      done: true,
     },
     // 带时间区间的跨天日程
     {
@@ -80,12 +81,12 @@ export function createMockCalendarData(base: Dayjs = dayjs()): {
       customFields: [{ label: '参与人', value: '产品、研发', showOutside: true }],
     },
     { id: 'mock-todo-2', icon: 'ln-icon-shengyu', date: relative(0), name: '客户午餐', startTime: '12:00', endTime: '13:30' },
-    { id: 'mock-todo-3', icon: 'ln-icon-yuantan', date: relative(0), name: '牙科复诊', startTime: '16:00', endTime: '17:00' },
+    { id: 'mock-todo-3', icon: 'ln-icon-yuantan', date: relative(0), name: '牙科复诊', startTime: '16:00', endTime: '17:00', done: true },
     // 本月铺开：整天与带时间混排
     { id: 'mock-todo-4', icon: 'ln-icon-jian', date: day(2), name: '全员周会', startTime: '10:00', endTime: '11:00' },
     { id: 'mock-todo-5', icon: 'ln-icon-renshenqing', date: day(6), name: '高铁 G7501', startTime: '09:00' },
     { id: 'mock-todo-6', icon: 'ln-icon-ruidu', date: day(9), name: '产品发布会' },
-    { id: 'mock-todo-7', icon: 'ln-icon-hongdapengzhang', date: day(12), name: '生日礼物采购' },
+    { id: 'mock-todo-7', icon: 'ln-icon-hongdapengzhang', date: day(12), name: '生日礼物采购', done: true },
     { id: 'mock-todo-8', icon: 'ln-icon-yuantan', date: day(15), name: '年度体检', startTime: '08:30', endTime: '11:30' },
     { id: 'mock-todo-9', icon: 'ln-icon-jian', date: day(17), name: '供应商洽谈', startTime: '14:00', endTime: '15:00' },
     { id: 'mock-todo-10', icon: 'ln-icon-renshenqing', date: day(21), name: '航班 CA1702', startTime: '07:40' },

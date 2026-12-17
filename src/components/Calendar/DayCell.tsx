@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Tooltip } from 'antd';
 import { Solar } from 'lunar-javascript';
 import type { DailyTodo, ScheduleRange } from '../../types';
@@ -33,6 +34,8 @@ export interface DayCellProps {
   showItems?: boolean;
   /** 当日是否有日程（纯日历模式下用于圆点标识） */
   hasSchedule?: boolean;
+  /** 当日是否有未完成日程（纯日历模式下区分灰色圆点：当天只剩已完成事项） */
+  hasPendingSchedule?: boolean;
 }
 
 const MAX_TODOS = 2;
@@ -43,33 +46,47 @@ export interface LunarDisplay {
   festival: boolean;
 }
 
+/** 农历计算开销较大，按日期缓存，避免切换选中日/状态更新时重复计算 */
+const lunarCache = new Map<string, LunarDisplay>();
+
 /** 农历展示：节日 > 节气 > 当月月份名（初一）> 农历日 */
 export function getLunarDisplay(dateStr: string, showMonth?: boolean): LunarDisplay {
+  const cacheKey = `${dateStr}|${showMonth ? 'm' : 'd'}`;
+  const cached = lunarCache.get(cacheKey);
+  if (cached) return cached;
+  let result: LunarDisplay;
   try {
     const [y, m, d] = dateStr.split('-').map(Number);
     const lunar = Solar.fromYmd(y, m, d).getLunar();
     const festivals = lunar.getFestivals();
-    if (festivals.length > 0) return { text: festivals[0], festival: true };
-    const jieqi = lunar.getJieQi();
-    if (jieqi) return { text: jieqi, festival: false };
-    if (showMonth) {
-      return { text: `${lunar.getMonthInChinese()}月${lunar.getDayInChinese()}`, festival: false };
+    if (festivals.length > 0) {
+      result = { text: festivals[0], festival: true };
+    } else {
+      const jieqi = lunar.getJieQi();
+      if (jieqi) {
+        result = { text: jieqi, festival: false };
+      } else if (showMonth) {
+        result = { text: `${lunar.getMonthInChinese()}月${lunar.getDayInChinese()}`, festival: false };
+      } else {
+        result = {
+          text: lunar.getDay() === 1 ? `${lunar.getMonthInChinese()}月` : lunar.getDayInChinese(),
+          festival: false,
+        };
+      }
     }
-    return {
-      text: lunar.getDay() === 1 ? `${lunar.getMonthInChinese()}月` : lunar.getDayInChinese(),
-      festival: false,
-    };
   } catch {
-    return { text: '', festival: false };
+    result = { text: '', festival: false };
   }
+  lunarCache.set(cacheKey, result);
+  return result;
 }
 
 export function getLunarText(dateStr: string, showMonth?: boolean): string {
   return getLunarDisplay(dateStr, showMonth).text;
 }
 
-export function DayCell(props: DayCellProps) {
-  const { dateStr, day, inMonth, isToday, isWeekend, holiday, scheduleLanes, scheduleOverflow = 0, todos = [], onEditTodo, onEditSchedule, selected, onSelect, icons, showItems = true, hasSchedule } = props;
+export const DayCell = memo(function DayCell(props: DayCellProps) {
+  const { dateStr, day, inMonth, isToday, isWeekend, holiday, scheduleLanes, scheduleOverflow = 0, todos = [], onEditTodo, onEditSchedule, selected, onSelect, icons, showItems = true, hasSchedule, hasPendingSchedule } = props;
 
   const classList = ['day-cell'];
   if (!inMonth) classList.push('out');
@@ -89,6 +106,11 @@ export function DayCell(props: DayCellProps) {
   const lunarDisplay = getLunarDisplay(dateStr);
   const lunarLabel = holiday?.name || lunarDisplay.text;
   const hasContent = todos.length > 0 || !!hasSchedule;
+  // 当天只剩已完成事项（没有未完成待办、也没有未完成日程，但至少有已完成待办或日程）时，纯日历圆点弱化为灰色
+  const onlyDoneContent =
+    hasContent &&
+    !hasPendingSchedule &&
+    (todos.length === 0 || todos.every((t) => !!t.done));
 
   return (
     <div
@@ -113,7 +135,12 @@ export function DayCell(props: DayCellProps) {
         <div className="schedule-spacer" style={{ height: scheduleLanes * SCHEDULE_LANE_HEIGHT }} />
       )}
 
-      {!showItems && hasContent && <span className="day-dot" aria-label="有待办或日程" />}
+      {!showItems && hasContent && (
+        <span
+          className={`day-dot${onlyDoneContent ? ' day-dot-done' : ''}`}
+          aria-label={onlyDoneContent ? '只有已完成事项' : '有待办或日程'}
+        />
+      )}
 
       {showItems && (
       <div className="todo-list">
@@ -122,7 +149,10 @@ export function DayCell(props: DayCellProps) {
           const showMore = rest > 0 && i === visible.length - 1;
           const outsideFields = formatOutsideCustomFields(t.customFields);
           const todoLabel = outsideFields.length ? `${t.name} · ${outsideFields.join(' · ')}` : t.name;
-          const tipLines = getItemTipLines([t.name, formatTimeRange(t)].filter(Boolean).join(' '), t.customFields);
+          const tipLines = getItemTipLines(
+            [t.done ? '已完成' : '', t.name, formatTimeRange(t)].filter(Boolean).join(' '),
+            t.customFields,
+          );
           return (
             <div className="todo-row" key={t.id}>
               <Tooltip
@@ -135,7 +165,7 @@ export function DayCell(props: DayCellProps) {
                 }
               >
                 <span
-                  className="todo-item"
+                  className={`todo-item${t.done ? ' is-done' : ''}`}
                   onClick={(e) => {
                     e.stopPropagation();
                     onEditTodo?.(t);
@@ -162,4 +192,4 @@ export function DayCell(props: DayCellProps) {
       )}
     </div>
   );
-}
+});

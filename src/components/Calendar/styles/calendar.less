@@ -38,8 +38,36 @@
 }
 
 .calendar-title {
+  flex: 0 1 auto;
+  min-width: 0;
   font-size: 18px;
   font-weight: 600;
+  white-space: nowrap;
+
+  &-relative {
+    margin-left: 8px;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--calendar-color-text-secondary);
+  }
+}
+
+// 加载占位固定宽度：loading 出现/消失时不挤压右侧按钮、不产生横向抖动
+.calendar-loading-slot {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.calendar-header > .ant-segmented {
+  margin: 0 auto;
+}
+
+.calendar-header .ant-space {
+  margin-left: 0;
 }
 
 .week-row {
@@ -53,6 +81,57 @@
   padding: 8px 0;
   font-size: 12px;
   color: var(--calendar-color-text-secondary);
+}
+
+@media screen and (max-width: 600px) {
+  .calendar-header {
+    flex-wrap: nowrap;
+    gap: 6px;
+    row-gap: 6px;
+  }
+
+  .calendar-title {
+    flex: 0 1 auto;
+    min-width: 0;
+    font-size: 15px;
+    line-height: 18px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .calendar-title-relative {
+    margin-left: 4px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .calendar-header .ant-segmented {
+    flex: none;
+    margin: 0 auto;
+  }
+
+  .calendar-header .ant-segmented .ant-segmented-item {
+    padding: 1px 6px;
+    font-size: 12px;
+  }
+
+  .calendar-header .ant-space {
+    order: initial;
+    margin-left: 0;
+    flex: none;
+    gap: 6px;
+  }
+
+  .calendar-header .ant-space .ant-btn {
+    width: 22px;
+    height: 22px;
+    padding: 0;
+  }
+
+  .calendar-loading-slot {
+    width: auto;
+    height: 16px;
+  }
 }
 
 @media screen and (max-width: 500px) {
