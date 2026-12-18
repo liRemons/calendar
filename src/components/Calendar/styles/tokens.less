@@ -1,44 +1,64 @@
 // 全局颜色 token：浅色为默认；data-theme="dark" 深色、data-theme="light" 浅色（data-theme 为唯一开关）
 // main.tsx 会在未显式设置 data-theme 时按系统 prefers-color-scheme 自动写入该属性
+//
+// 优先引用宿主（website_pages）的主题变量 --color-* / --shadow-*，让弹窗、下拉面板等挂到 body 的
+// 浮层也能和站内保持一致；宿主未提供这些变量时回退到日历包自带的兜底值，保证独立使用也正常。
 :root {
-  --calendar-color-bg-page: rgba(255, 255, 255, 0.15);
-  --calendar-color-bg: rgba(255, 255, 255, 0.15);
-  --calendar-color-text: rgba(0, 0, 0, 0.88);
-  --calendar-color-text-secondary: #666;
-  --calendar-color-text-tertiary: #999;
-  --calendar-color-text-disabled: #bbb;
-  --calendar-color-festival: #d4380d;
-  --calendar-color-border: rgba(255, 255, 255, 0.85);
-  --calendar-color-border-strong: rgba(0, 0, 0, 0.65);
-  --calendar-color-primary: #1677ff;
-  --calendar-color-primary-bg: #e6f4ff;
-  --calendar-color-today-bg: #d6e9ff;
-  --calendar-color-hover-bg: #f5f5f5;
-  --calendar-color-success: #52c41a;
-  --calendar-color-danger: #f5222d;
+  --calendar-color-bg-page: var(--color-bg-card, rgba(255, 255, 255, 0.15));
+  --calendar-color-bg: var(--color-bg-card, rgba(255, 255, 255, 0.15));
+  --calendar-color-modal-bg: var(--color-bg-input, rgba(255, 255, 255, 0.95));
+  --calendar-color-modal-border: var(--color-border-dark, rgba(0, 0, 0, 0.12));
+  --calendar-color-text: var(--color-text-primary, rgba(0, 0, 0, 0.88));
+  --calendar-color-text-secondary: var(--color-text-secondary, #666);
+  --calendar-color-text-tertiary: var(--color-text-muted, #999);
+  --calendar-color-text-disabled: var(--color-text-placeholder, #bbb);
+  --calendar-color-festival: var(--color-red, #d4380d);
+  --calendar-color-border: var(--color-border, rgba(255, 255, 255, 0.85));
+  --calendar-color-border-strong: var(--color-border-dark, rgba(0, 0, 0, 0.65));
+  --calendar-color-border-subtle: color-mix(in srgb, var(--calendar-color-text) 28%, transparent);
+  --calendar-color-primary: var(--color-primary, #1677ff);
+  --calendar-color-primary-bg: color-mix(in srgb, var(--calendar-color-primary) 12%, transparent);
+  --calendar-color-today-bg: color-mix(in srgb, var(--calendar-color-primary) 15%, transparent);
+  --calendar-color-hover-bg: var(--color-bg-overlay, #f5f5f5);
+  --calendar-color-success: var(--color-success, #52c41a);
+  --calendar-color-danger: var(--color-danger, #f5222d);
   --calendar-color-on-accent: #fff;
-  --calendar-shadow-card: 0 2px 8px rgba(0, 0, 0, 0.06);
-  --calendar-shadow-bar: 0 1px 2px rgba(0, 0, 0, 0.12);
+  --calendar-color-mask-bg: rgba(0, 0, 0, 0.15);
+  --calendar-shadow-card: var(--shadow-sm, 0 2px 8px rgba(0, 0, 0, 0.06));
+  --calendar-shadow-bar: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.12));
+  --calendar-shadow-modal: var(--shadow-lg, 0 8px 32px rgba(0, 0, 0, 0.1));
+  --calendar-shadow-popover: var(--shadow-md, 0 4px 16px rgba(0, 0, 0, 0.08));
 }
 
 // data-theme="dark" 强制深色
 :root[data-theme='dark'] {
-  --calendar-color-bg-page: #1a1d2e;
-  --calendar-color-bg: #1a1d2e;
-  --calendar-color-text: rgba(255, 255, 255, 0.88);
-  --calendar-color-text-secondary: rgba(255, 255, 255, 0.65);
-  --calendar-color-text-tertiary: rgba(255, 255, 255, 0.45);
-  --calendar-color-text-disabled: rgba(255, 255, 255, 0.35);
-  --calendar-color-festival: #ff7a45;
-  --calendar-color-border: #303030;
-  --calendar-color-border-strong: rgba(255, 255, 255, 0.65);
-  --calendar-color-primary: #1668dc;
-  --calendar-color-primary-bg: rgba(22, 119, 255, 0.25);
-  --calendar-color-today-bg: rgba(22, 119, 255, 0.15);
-  --calendar-color-hover-bg: rgba(255, 255, 255, 0.08);
-  --calendar-color-success: #49aa19;
-  --calendar-color-danger: #ff4d4f;
+  --calendar-color-bg-page: var(--color-bg-card, #1a1d2e);
+  --calendar-color-bg: var(--color-bg-card, #1a1d2e);
+  --calendar-color-modal-bg: var(--color-bg-input, #1e2235);
+  --calendar-color-modal-border: var(--color-border-dark, rgba(255, 255, 255, 0.15));
+  --calendar-color-text: var(--color-text-primary, rgba(255, 255, 255, 0.88));
+  --calendar-color-text-secondary: var(--color-text-secondary, rgba(255, 255, 255, 0.65));
+  --calendar-color-text-tertiary: var(--color-text-muted, rgba(255, 255, 255, 0.45));
+  --calendar-color-text-disabled: var(--color-text-placeholder, rgba(255, 255, 255, 0.35));
+  --calendar-color-festival: var(--color-red, #ff7a45);
+  --calendar-color-border: var(--color-border, #303030);
+  --calendar-color-border-strong: var(--color-border-dark, rgba(255, 255, 255, 0.65));
+  --calendar-color-border-subtle: color-mix(in srgb, var(--calendar-color-text) 28%, transparent);
+  --calendar-color-primary: var(--color-primary, #1668dc);
+  --calendar-color-primary-bg: color-mix(in srgb, var(--calendar-color-primary) 25%, transparent);
+  --calendar-color-today-bg: color-mix(in srgb, var(--calendar-color-primary) 15%, transparent);
+  --calendar-color-hover-bg: var(--color-bg-overlay, rgba(255, 255, 255, 0.08));
+  --calendar-color-success: var(--color-success, #49aa19);
+  --calendar-color-danger: var(--color-danger, #ff4d4f);
   --calendar-color-on-accent: #fff;
-  --calendar-shadow-card: 0 2px 8px rgba(0, 0, 0, 0.4);
-  --calendar-shadow-bar: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --calendar-color-mask-bg: rgba(0, 0, 0, 0.15);
+  --calendar-shadow-card: var(--shadow-sm, 0 2px 8px rgba(0, 0, 0, 0.4));
+  --calendar-shadow-bar: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.5));
+  --calendar-shadow-modal: var(--shadow-lg, 0 12px 32px rgba(0, 0, 0, 0.45));
+  --calendar-shadow-popover: var(--shadow-md, 0 6px 16px rgba(0, 0, 0, 0.45));
+  // Segmented 控件深色配色（轨道 / 选中块 / 文字）
+  --calendar-color-segmented-bg: var(--color-bg-card, #1e2235);
+  --calendar-color-segmented-thumb-bg: var(--color-bg-input, #2e3350);
+  --calendar-color-segmented-text: var(--color-text, #b0b8c8);
+  --calendar-color-segmented-text-active: var(--color-text-primary, #e8ecf4);
 }

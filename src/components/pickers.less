@@ -1,3 +1,240 @@
+@import './Calendar/styles/tokens.less';
+
+// 弹窗蒙层：对齐 newsFlash 的毛玻璃蒙层方案（classNames.mask 落在 .ant-modal-mask 上，
+// 它是 .ant-modal 的兄弟节点，className 的后代选择器管不到），模糊把背景细节揉掉，
+// 半透黑只留极淡一层压暗拉开层级，深浅主题通用。
+.calendar-modal-mask {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  background: var(--calendar-color-mask-bg) !important;
+}
+
+:root[data-theme='dark'] {
+  // 删除确认气泡：宿主未开启 antd 暗色算法时，气泡和按钮仍是浅色底
+  .calendar-popconfirm {
+    .ant-popover-inner {
+      background: var(--calendar-color-modal-bg) !important;
+      border: 1px solid var(--calendar-color-modal-border);
+      box-shadow: var(--calendar-shadow-popover);
+    }
+
+    // antd 5.29 的 Popconfirm 标题类名是 .ant-popconfirm-title（不是 .ant-popover-title）
+    .ant-popover-title,
+    .ant-popconfirm-title,
+    .ant-popconfirm-description {
+      color: var(--calendar-color-text-secondary) !important;
+    }
+
+    .ant-popconfirm-title {
+      color: var(--calendar-color-text) !important;
+    }
+
+    .ant-popover-arrow::before {
+      background: var(--calendar-color-modal-bg) !important;
+    }
+
+    .ant-btn-default {
+      background: transparent !important;
+      border-color: var(--calendar-color-border) !important;
+      color: var(--calendar-color-text-secondary) !important;
+    }
+  }
+}
+
+:root[data-theme='dark'] {
+  // 日期/时间选择下拉面板挂在 body 下，通过 classNames.popup.root 把类名挂到 .ant-picker-dropdown 根节点，
+  // 与弹窗本体分离，这里单独收口深色样式（宿主未开启 antd 暗色算法时面板与「确定」按钮仍是浅色/黑字）。
+  .calendar-picker-popup {
+    .ant-picker-panel-container {
+      background: var(--calendar-color-modal-bg) !important;
+      border: 1px solid var(--calendar-color-modal-border) !important;
+      box-shadow: var(--calendar-shadow-modal) !important;
+    }
+
+    .ant-picker-panel {
+      border-bottom-color: var(--calendar-color-border) !important;
+    }
+
+    .ant-picker-header {
+      color: var(--calendar-color-text) !important;
+      border-bottom-color: var(--calendar-color-border) !important;
+    }
+
+    .ant-picker-header button {
+      color: var(--calendar-color-text-secondary) !important;
+      background: transparent !important;
+    }
+
+    .ant-picker-header button:disabled {
+      color: var(--calendar-color-text-disabled) !important;
+    }
+
+    .ant-picker-content th {
+      color: var(--calendar-color-text-tertiary) !important;
+    }
+
+    .ant-picker-cell .ant-picker-cell-inner {
+      color: var(--calendar-color-text-secondary) !important;
+    }
+
+    .ant-picker-cell-disabled .ant-picker-cell-inner {
+      color: var(--calendar-color-text-disabled) !important;
+      background: transparent !important;
+    }
+
+    .ant-picker-cell-in-view.ant-picker-cell:not(.ant-picker-cell-disabled):hover .ant-picker-cell-inner {
+      background: var(--calendar-color-hover-bg) !important;
+      color: var(--calendar-color-text) !important;
+    }
+
+    .ant-picker-cell-selected .ant-picker-cell-inner,
+    .ant-picker-cell-in-view.ant-picker-cell-selected .ant-picker-cell-inner {
+      color: var(--calendar-color-on-accent) !important;
+    }
+
+    .ant-picker-footer {
+      background: transparent !important;
+      border-top-color: var(--calendar-color-border) !important;
+    }
+
+    .ant-picker-now-btn {
+      color: var(--calendar-color-primary) !important;
+    }
+
+    // 时间面板「确定」按钮：未选时间时为禁用态，antd 默认浅色/黑字在深色底上不可读
+    .ant-picker-ok .ant-btn-primary:disabled,
+    .ant-picker-ok .ant-btn:disabled {
+      background: var(--calendar-color-hover-bg) !important;
+      border-color: var(--calendar-color-border) !important;
+      color: var(--calendar-color-text-disabled) !important;
+    }
+
+    .ant-picker-ok .ant-btn:not(:disabled):not(.ant-btn-primary) {
+      background: transparent !important;
+      border-color: var(--calendar-color-border) !important;
+      color: var(--calendar-color-text-secondary) !important;
+    }
+
+    // 时间面板列与单元格
+    .ant-picker-time-panel-column {
+      border-inline-start-color: var(--calendar-color-border) !important;
+
+      > li {
+        background: transparent !important;
+      }
+    }
+
+    .ant-picker-time-panel-cell .ant-picker-time-panel-cell-inner {
+      color: var(--calendar-color-text) !important;
+    }
+
+    .ant-picker-time-panel-cell-selected .ant-picker-time-panel-cell-inner {
+      background: var(--calendar-color-primary) !important;
+      color: var(--calendar-color-on-accent) !important;
+    }
+
+    .ant-picker-time-panel-cell-disabled .ant-picker-time-panel-cell-inner {
+      color: var(--calendar-color-text-disabled) !important;
+    }
+  }
+}
+
+:root[data-theme='dark'] {
+  // 待办/日程弹窗：宿主未开启 antd 暗色算法时，默认按钮、虚线按钮和表单控件仍会带浅色底；
+  // 这里按日历包深色 token 单独收口，避免弹窗内出现白块。
+  .calendar-modal {
+    // 弹窗根节点默认文字色是 antd 浅色的黑字，图标按钮（如无图标 StopOutlined）会继承成黑字；
+    // 这里统一成深色主题的次级文字色。
+    color: var(--calendar-color-text-secondary) !important;
+
+    .ant-modal-content,
+    .ant-modal-header {
+      background: var(--calendar-color-modal-bg, var(--calendar-color-bg)) !important;
+    }
+
+    // 蒙层改为模糊后，弹窗本身需要有明确边界：表面色比页面底亮一档 + 描边 + 投影
+    .ant-modal-content {
+      border: 1px solid var(--calendar-color-modal-border);
+      box-shadow: var(--calendar-shadow-modal);
+    }
+
+    .ant-modal-title,
+    .ant-form-item-label > label,
+    .ant-checkbox-wrapper {
+      color: var(--calendar-color-text-secondary) !important;
+    }
+
+    .ant-input,
+    .ant-picker {
+      background: var(--calendar-color-hover-bg) !important;
+      border-color: var(--calendar-color-border) !important;
+      color: var(--calendar-color-text) !important;
+    }
+
+    .ant-picker-input > input {
+      color: var(--calendar-color-text) !important;
+    }
+
+    // 未填值时的 placeholder、时间范围分隔符、日历/清除图标仍沿用浅色主题的深色值，需要压亮
+    .ant-input::placeholder,
+    .ant-picker-input > input::placeholder {
+      color: var(--calendar-color-text-tertiary) !important;
+    }
+
+    .ant-picker-separator,
+    .ant-picker-range-separator,
+    .ant-picker-suffix,
+    .ant-picker-clear {
+      color: var(--calendar-color-text-tertiary) !important;
+    }
+
+    // 图标选择区：无图标按钮的 SVG 继承 currentColor，深色下需用浅色
+    .emoji-grid .emoji-item {
+      color: var(--calendar-color-text-secondary);
+    }
+
+    // 勾选框未选中时 antd 默认白底，深色下会是一个白方块
+    .ant-checkbox .ant-checkbox-inner {
+      background: var(--calendar-color-hover-bg) !important;
+      border-color: var(--calendar-color-border-strong) !important;
+    }
+
+    .ant-checkbox-checked .ant-checkbox-inner {
+      background: var(--calendar-color-primary) !important;
+      border-color: var(--calendar-color-primary) !important;
+    }
+
+    .ant-btn:not(.ant-btn-primary):not(.ant-btn-text) {
+      background: transparent !important;
+      border-color: var(--calendar-color-border) !important;
+      color: var(--calendar-color-text-secondary) !important;
+    }
+
+    .ant-btn:not(.ant-btn-primary):not(.ant-btn-text):hover {
+      background: var(--calendar-color-hover-bg) !important;
+      border-color: var(--calendar-color-primary) !important;
+      color: var(--calendar-color-text) !important;
+    }
+
+    // 虚线按钮（如「添加自定义字段」）：使用主题变量；提高选择器权重，压过上面的默认按钮规则
+    .ant-btn.ant-btn-dashed:not(.ant-btn-primary):not(.ant-btn-text) {
+      background: transparent !important;
+      border-color: var(--calendar-color-border-subtle) !important;
+      color: var(--calendar-color-text) !important;
+    }
+
+    .ant-btn.ant-btn-dashed:not(.ant-btn-primary):not(.ant-btn-text):hover {
+      background: var(--calendar-color-hover-bg) !important;
+      border-color: var(--calendar-color-primary) !important;
+      color: var(--calendar-color-text) !important;
+    }
+
+    .ant-btn-dangerous:not(.ant-btn-text) {
+      color: var(--calendar-color-danger) !important;
+    }
+  }
+}
+
 .color-swatches {
   display: flex;
   align-items: center;
@@ -54,7 +291,7 @@
   padding-left: 2px;
   font-size: 12px;
   line-height: 1.4;
-  color: #ff4d4f;
+  color: var(--calendar-color-danger);
 }
 
 .custom-field-row {

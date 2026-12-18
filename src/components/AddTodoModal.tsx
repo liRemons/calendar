@@ -1,5 +1,5 @@
 import { memo, useEffect, useState } from 'react';
-import { Button, Checkbox, Col, DatePicker, Form, Input, Modal, Row, Space, TimePicker } from 'antd';
+import { Button, Checkbox, Col, DatePicker, Form, Input, Modal, Popconfirm, Row, Space, TimePicker } from 'antd';
 import { StopOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import type { Dayjs } from 'dayjs';
@@ -131,6 +131,8 @@ export const AddTodoModal = memo(function AddTodoModal({
 
   return (
     <Modal
+      className="calendar-modal"
+      classNames={{ mask: 'calendar-modal-mask' }}
       title={isEdit ? '编辑待办' : '添加待办'}
       open={open}
       onOk={handleOk}
@@ -145,9 +147,19 @@ export const AddTodoModal = memo(function AddTodoModal({
           </Checkbox>
           <Space>
             {isEdit && (
-              <Button danger autoInsertSpace={false} onClick={handleDelete}>
-                删除
-              </Button>
+              <Popconfirm
+                title="删除待办"
+                description="确定要删除这条待办吗？"
+                okText="删除"
+                cancelText="取消"
+                okButtonProps={{ danger: true }}
+                classNames={{ root: 'calendar-popconfirm' }}
+                onConfirm={handleDelete}
+              >
+                <Button danger autoInsertSpace={false}>
+                  删除
+                </Button>
+              </Popconfirm>
             )}
             <Button autoInsertSpace={false} onClick={onClose}>取消</Button>
             <Button type="primary" autoInsertSpace={false} onClick={handleOk}>
@@ -161,7 +173,11 @@ export const AddTodoModal = memo(function AddTodoModal({
         <Row gutter={8}>
           <Col span={10}>
             <Form.Item label="日期" name="date" rules={[{ required: true, message: '请选择日期' }]}>
-              <DatePicker style={{ width: '100%' }} format="YYYY-MM-DD" />
+              <DatePicker
+                style={{ width: '100%' }}
+                format="YYYY-MM-DD"
+                classNames={{ popup: { root: 'calendar-picker-popup' } }}
+              />
             </Form.Item>
           </Col>
           <Col span={14}>
@@ -172,6 +188,7 @@ export const AddTodoModal = memo(function AddTodoModal({
                 minuteStep={30}
                 placeholder={['开始时间', '结束时间']}
                 allowClear
+                classNames={{ popup: { root: 'calendar-picker-popup' } }}
               />
             </Form.Item>
           </Col>

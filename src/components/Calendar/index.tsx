@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Empty } from 'antd';
 import dayjs from 'dayjs';
+// 显式带 .js 后缀：本包输出为 ESM，严格解析下请求必须完整指定扩展名
+import 'dayjs/locale/zh-cn.js';
 import type { Dayjs } from 'dayjs';
 import type { DailyTodo, HolidayInfo, ScheduleRange } from '../../types';
 import { getHolidays } from '../../services/holiday';
@@ -16,6 +18,10 @@ import { DayPanel } from './DayPanel';
 import { layoutSchedules } from './layout';
 import type { CalendarProps, ScheduleSeg, ViewMode } from './types';
 import './styles/calendar.less';
+
+// 日期/时间面板的月份与星期名取自 dayjs 全局 locale，宿主未引入中文语言包时会显示 Dec / Su 等英文，
+// 这里显式注册中文（与既有站点中文界面一致）。
+dayjs.locale('zh-cn');
 
 export type { CalendarProps, IconItem, ScheduleSeg, ViewMode, VisibilityRange } from './types';
 

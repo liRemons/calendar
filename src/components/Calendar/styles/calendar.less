@@ -66,6 +66,38 @@
   margin: 0 auto;
 }
 
+// antd Segmented 切换时渲染的移动 thumb 默认取浅色 itemSelectedBg（白色），深色主题下会闪出白块；
+// 同时轨道/文字颜色带 0.2s 过渡，主题切换时会有浅色中间态，这里在日历组件内一起收口。
+// 注意：不要关闭 .ant-segmented-thumb 的 transition，rc-segmented 依赖它的 transitionend 收尾，
+// 否则 thumb 会一直停留、选中态也不生效。
+.calendar-header .ant-segmented,
+.calendar-header .ant-segmented-item {
+  transition: none !important;
+}
+
+:root[data-theme='dark'] .calendar-header {
+  .ant-segmented {
+    background: var(--calendar-color-segmented-bg) !important;
+    color: var(--calendar-color-segmented-text) !important;
+  }
+
+  .ant-segmented-item {
+    color: var(--calendar-color-segmented-text) !important;
+  }
+
+  .ant-segmented-item-selected,
+  .ant-segmented-thumb {
+    background: var(--calendar-color-segmented-thumb-bg) !important;
+    color: var(--calendar-color-segmented-text-active) !important;
+    box-shadow: none !important;
+  }
+
+  // 切换动画期间选中的 item 不含 item-selected 类，用 input:checked 兜底其文字颜色
+  .ant-segmented-item:has(input:checked) {
+    color: var(--calendar-color-segmented-text-active) !important;
+  }
+}
+
 .calendar-header .ant-space {
   margin-left: 0;
 }

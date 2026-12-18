@@ -1,5 +1,5 @@
 import { memo, useEffect, useState } from 'react';
-import { Button, Checkbox, Col, ColorPicker, DatePicker, Form, Input, Modal, Row, Space, TimePicker } from 'antd';
+import { Button, Checkbox, Col, ColorPicker, DatePicker, Form, Input, Modal, Popconfirm, Row, Space, TimePicker } from 'antd';
 import type { RuleObject } from 'antd/es/form';
 import { PlusOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
@@ -181,6 +181,8 @@ export const AddScheduleModal = memo(function AddScheduleModal({
 
   return (
     <Modal
+      className="calendar-modal"
+      classNames={{ mask: 'calendar-modal-mask' }}
       title={isEdit ? '编辑日程' : '添加日程'}
       open={open}
       onCancel={onClose}
@@ -194,9 +196,19 @@ export const AddScheduleModal = memo(function AddScheduleModal({
           </Checkbox>
           <Space>
             {isEdit && (
-              <Button danger autoInsertSpace={false} onClick={handleDelete}>
-                删除
-              </Button>
+              <Popconfirm
+                title="删除日程"
+                description="确定要删除这条日程吗？"
+                okText="删除"
+                cancelText="取消"
+                okButtonProps={{ danger: true }}
+                classNames={{ root: 'calendar-popconfirm' }}
+                onConfirm={handleDelete}
+              >
+                <Button danger autoInsertSpace={false}>
+                  删除
+                </Button>
+              </Popconfirm>
             )}
             <Button autoInsertSpace={false} onClick={onClose}>取消</Button>
             <Button type="primary" autoInsertSpace={false} onClick={handleOk}>
@@ -218,7 +230,11 @@ export const AddScheduleModal = memo(function AddScheduleModal({
               dependencies={['end']}
               rules={[{ required: true, message: '请选择开始日期' }, multiDayRule]}
             >
-              <DatePicker style={{ width: '100%' }} format="YYYY-MM-DD" />
+              <DatePicker
+                style={{ width: '100%' }}
+                format="YYYY-MM-DD"
+                classNames={{ popup: { root: 'calendar-picker-popup' } }}
+              />
             </Form.Item>
           </Col>
           <Col span={12}>
@@ -229,6 +245,7 @@ export const AddScheduleModal = memo(function AddScheduleModal({
                 minuteStep={30}
                 placeholder="首日开始时间，可选"
                 allowClear
+                classNames={{ popup: { root: 'calendar-picker-popup' } }}
               />
             </Form.Item>
           </Col>
@@ -241,7 +258,11 @@ export const AddScheduleModal = memo(function AddScheduleModal({
               dependencies={['start']}
               rules={[{ required: true, message: '请选择结束日期' }, endRule, multiDayRule]}
             >
-              <DatePicker style={{ width: '100%' }} format="YYYY-MM-DD" />
+              <DatePicker
+                style={{ width: '100%' }}
+                format="YYYY-MM-DD"
+                classNames={{ popup: { root: 'calendar-picker-popup' } }}
+              />
             </Form.Item>
           </Col>
           <Col span={12}>
@@ -252,6 +273,7 @@ export const AddScheduleModal = memo(function AddScheduleModal({
                 minuteStep={30}
                 placeholder="末日结束时间，可选"
                 allowClear
+                classNames={{ popup: { root: 'calendar-picker-popup' } }}
               />
             </Form.Item>
           </Col>
